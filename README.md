@@ -1,0 +1,125 @@
+<div align="center">
+  <img src="assets/images/deckra-logo-transparent.png" alt="DECKRA" width="260">
+
+  <br>
+
+  <img src="https://img.shields.io/badge/DECKRA-SOFTWARE%20%2B%20MOBILE-7157d9?style=for-the-badge" alt="DECKRA Software e Mobile">
+  <img src="https://img.shields.io/badge/WINDOWS-2.0.1-315b91?style=for-the-badge&logo=windows" alt="Windows 2.0.1">
+  <img src="https://img.shields.io/badge/ANDROID-1.0.1-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android 1.0.1">
+  <img src="https://img.shields.io/badge/SOURCE-TAURI%20%7C%20KOTLIN%20%7C%20RUST-24202c?style=for-the-badge" alt="Tauri Kotlin Rust">
+
+  <h1>DECKRA</h1>
+  <p><strong>Hardware feito para você.</strong></p>
+  <p>Software para PC, aplicativo mobile, firmware e ferramentas de integração.</p>
+
+  <a href="https://raw.githubusercontent.com/Morfy3D/Deckra/main/instalador/DECKRA-Setup.exe"><strong>BAIXAR DECKRA PARA WINDOWS ↗</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/DECKRA-Mobile.apk">BAIXAR DECKRA MOBILE</a>
+</div>
+
+---
+
+## Sobre o projeto
+
+Este repositório reúne os arquivos do ecossistema **DECKRA** que antes estavam distribuídos entre a branch **Deckra** e a branch **main** do repositório MORFY 3D.
+
+O MORFY 3D mantém cópias de compatibilidade para que o site, os downloads e os fluxos existentes continuem funcionando. Este repositório passa a ser a fonte principal do código, dos manifestos e dos binários DECKRA.
+
+## Downloads
+
+| Plataforma | Versão distribuída | Arquivo | Download |
+|---|---:|---|---|
+| Windows | **2.0.1** | instalador/DECKRA-Setup.exe | [Baixar instalador](https://raw.githubusercontent.com/Morfy3D/Deckra/main/instalador/DECKRA-Setup.exe) |
+| Android | **1.0.1** | mobile/DECKRA-Mobile.apk | [Baixar APK](https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/DECKRA-Mobile.apk) |
+
+Os manifestos em instalador/versao.json e mobile/versao.json registram versão, URL, tamanho, SHA-256 e notas. Atualize tamanho e hash a partir do binário final sempre que substituir um arquivo.
+
+O histórico do instalador Windows está em [instalador/CHANGELOG.txt](instalador/CHANGELOG.txt).
+
+## DECKRA para PC
+
+### Aplicativo distribuído
+
+O instalador Windows 2.0.1 é o aplicativo já distribuído. Seu manifesto está em instalador/versao.json. Essa versão possui histórico em instalador/CHANGELOG.txt.
+
+### Novo código-fonte desktop
+
+O projeto deckra-app/ é um scaffold em **Tauri 2, React, TypeScript e Rust**, versão de protótipo 0.1.0. Ele documenta uma nova direção para o aplicativo desktop e ainda não gera o instalador 2.0.1 distribuído acima. A integração serial ponta a ponta e os testes em hardware real continuam pendentes.
+
+- [README do DECKRA App](deckra-app/README.md)
+- [Escopo do produto](deckra-app/docs/PRODUCT_SCOPE.md)
+- [Decisões de hardware](deckra-app/docs/HARDWARE_DECISIONS.md)
+- [Protocolo USB Serial](deckra-app/docs/PROTOCOL.md)
+
+## DECKRA Mobile e Bridge
+
+deckra-mobile/ contém o aplicativo Android nativo em Kotlin para controlar o software do PC pela rede local. É um projeto de acesso antecipado. A distribuição rastreada em mobile/DECKRA-Mobile.apk possui seu próprio manifesto; mantenha o manifesto sincronizado com o APK publicado.
+
+O diretório deckra-bridge/ preserva o painel e o serviço Windows usados pelo fluxo existente de build do aplicativo Mobile. deckra-app/bridge/ contém a Bridge auxiliar do novo scaffold desktop. São componentes de gerações diferentes.
+
+A implementação simples em deckra-bridge/Program.cs não oferece todos os comandos esperados pelo cliente Android: o comando set_equalizer ainda retorna NotSupportedException. Consulte o [guia do DECKRA Mobile](deckra-mobile/README.md) antes de compilar ou testar essa integração.
+
+- Descoberta local por broadcast UDP na porta 37891.
+- WebSocket em ws://IP-DO-PC:37892/.
+- Pareamento inicial com PIN de seis dígitos.
+- O celular e o PC precisam estar na mesma rede local.
+- A comunicação WebSocket não usa TLS. Mantenha a Bridge em uma rede privada confiável e não exponha as portas à internet.
+
+## Firmware
+
+O firmware inicial do novo projeto desktop está em deckra-app/firmware/deckra_controller/. Ele é um scaffold para Arduino Leonardo ou Arduino Micro e ainda precisa ser validado com o hardware real.
+
+## Build e distribuição
+
+### DECKRA Mobile e Bridge Windows
+
+O workflow .github/workflows/deckra-mobile-apk.yml compila o APK e a Bridge Windows quando há alterações nas respectivas pastas ou quando iniciado manualmente. Ele publica artefatos de teste e, com os secrets de assinatura configurados, pode publicar uma release de pré-lançamento.
+
+Para gerar o APK localmente, use JDK 17, Gradle 8.9 e Android SDK 35:
+
+~~~powershell
+gradle -p deckra-mobile assembleDebug
+~~~
+
+Para compilar a Bridge existente no Windows, instale o .NET 8 SDK e execute:
+
+~~~powershell
+dotnet publish deckra-bridge/dashboard/DeckraBridgeDashboard.csproj -c Release -r win-x64 --self-contained true
+dotnet publish deckra-bridge/service/DeckraBridge.Service.csproj -c Release -r win-x64 --self-contained true
+~~~
+
+O scaffold desktop em Tauri tem instruções próprias no [README do DECKRA App](deckra-app/README.md). O build desse scaffold não publica nem substitui automaticamente o instalador Windows 2.0.1.
+
+## Estrutura do repositório
+
+~~~text
+Deckra/
+├── .github/workflows/              # Build Mobile e Bridge Windows
+├── assets/images/                  # Marca usada na documentação
+├── deckra-app/                     # Novo scaffold desktop, Bridge e firmware
+├── deckra-bridge/                  # Painel e serviço Windows do fluxo existente
+├── deckra-mobile/                  # Aplicativo Android em Kotlin
+├── instalador/                     # Instalador Windows, manifesto e changelog
+├── mobile/                         # APK Android distribuído e manifesto
+└── README.md
+~~~
+
+## Segurança e privacidade
+
+- Não grave tokens, senhas, keystores ou credenciais no repositório.
+- O WebSocket atual não usa TLS; mantenha a Bridge em rede privada confiável.
+- Não exponha UDP 37891 ou TCP 37892 diretamente à internet.
+- Verifique o SHA-256 dos binários conforme os manifestos.
+- Confirme placa, pinagem, resistores e drivers antes de conectar hardware.
+
+## Licenças
+
+Este repositório não declara uma licença geral para o código próprio. Dependências, frameworks, ferramentas e fontes de terceiros mantêm seus próprios termos.
+
+---
+
+<div align="center">
+  <strong>DECKRA — Hardware feito para você.</strong>
+  <br>
+  <sub>Uma iniciativa do ecossistema MORFY.</sub>
+</div>
