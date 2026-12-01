@@ -23,7 +23,7 @@
 
 Este repositório reúne os arquivos do ecossistema **DECKRA** que antes estavam distribuídos entre a branch **Deckra** e a branch **main** do repositório MORFY 3D.
 
-O MORFY 3D mantém cópias de compatibilidade para que o site, os downloads e os fluxos existentes continuem funcionando. Este repositório passa a ser a fonte principal do código, dos manifestos e dos binários DECKRA.
+O código-fonte, manifestos de distribuição e binários DECKRA foram transferidos para este repositório. O MORFY 3D não mantém mais as pastas dos aplicativos. Os dois manifestos na branch legada Deckra são mantidos como pontos de compatibilidade para versões já instaladas e apontam para os binários publicados aqui.
 
 ## Downloads
 
@@ -68,6 +68,8 @@ A implementação simples em deckra-bridge/Program.cs não oferece todos os coma
 ## Firmware
 
 O firmware inicial do novo projeto desktop está em deckra-app/firmware/deckra_controller/. Ele é um scaffold para Arduino Leonardo ou Arduino Micro e ainda precisa ser validado com o hardware real.
+
+O material de referência visual está em [docs/deckra-software-image-prompt.txt](docs/deckra-software-image-prompt.txt).
 
 ## Build e distribuição
 
