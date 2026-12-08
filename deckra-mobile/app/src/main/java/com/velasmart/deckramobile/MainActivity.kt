@@ -1,7 +1,9 @@
 package com.velasmart.deckramobile
 
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.ClipData
+import android.content.IntentFilter
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -79,6 +81,23 @@ class MainActivity : Activity() {
     private var automatico = false                   // esta conexão é a volta automática (com a chave)
     private var jaProcurou = false                   // a volta automática já procurou o PC pela rede
     private var estiloVolume = "circulo"             // aba Aplicativos: "circulo" ou "deslizante"
+    private var mediaServiceStarted = false
+    private var mediaReceiverRegistered = false
+    private val mediaCommandReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (!paired || intent == null) return
+            when (intent.getStringExtra(DeckraMediaService.EXTRA_COMMAND)) {
+                "tocar" -> send("midia_comando", JSONObject().put("acao", "tocar"), true)
+                "anterior" -> send("midia_comando", JSONObject().put("acao", "anterior"), true)
+                "proxima" -> send("midia_comando", JSONObject().put("acao", "proxima"), true)
+                "buscar" -> {
+                    val segundos = intent.getLongExtra(DeckraMediaService.EXTRA_POSITION_MS, 0L)
+                        .coerceAtLeast(0L) / 1000.0
+                    send("midia_buscar", JSONObject().put("segundos", segundos), true)
+                }
+            }
+        }
+    }
 
     // ---------- tela ----------
     private var page = "inicio"
@@ -124,6 +143,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        registrarReceiverMidia()
         val prefs = getSharedPreferences("deckra_preferences", Context.MODE_PRIVATE)
         themeMode = prefs.getString("theme_mode", "system") ?: "system"
         host = prefs.getString("last_host", "") ?: ""
@@ -341,6 +361,7 @@ class MainActivity : Activity() {
 
     private fun aoReceberEstado(s: JSONObject) {
         deckra = s
+        atualizarMidiaNativa(s)
         if (estrutura(s) != assinatura) renderPage() else atualizadores.forEach { it(s) }
         val controle = s.optString("controle").takeIf { it.isNotBlank() && it != "null" }
         setStatus("PC conectado", cOk)
@@ -1453,16 +1474,18 @@ class MainActivity : Activity() {
                                 chavePc = it; prefs.edit().putString("pc_token", it).apply()
                             }
                             setStatus("PC conectado", cOk)
+                            atualizarMidiaNativa(null)
                             antigo = false; deckra = null; icones.clear()
                             if (page == "ajustes") page = "inicio"
                             renderNav(); renderPage()
                             send("get_deckra", silencioso = true)
                         } else if (msg.optBoolean("esquecido")) {
+                            pararMidiaNativa()
                             // o PC não conhece mais este celular: volta a pedir o PIN
                             chavePc = ""; prefs.edit().remove("pc_token").apply()
                             setStatus("Digite o PIN", cAlerta); renderPage()
                             toast("O PC não reconheceu este celular. No DECKRA do PC, toque em \"Procurar celular\" e digite o PIN.")
-                        } else { setStatus("PIN incorreto", cMudo); toast(msg.optString("message").ifBlank { "PIN incorreto." } + " Confira o PIN no DECKRA do PC.") }
+                        } else { pararMidiaNativa(); setStatus("PIN incorreto", cMudo); toast(msg.optString("message").ifBlank { "PIN incorreto." } + " Confira o PIN no DECKRA do PC.") }
                     }
                     "state" -> {}
                     "result" -> {
@@ -1493,7 +1516,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     if (socket !== ws) return@runOnUiThread
                     val estava = paired
-                    paired = false; tentando = false; refreshPolling()
+                    paired = false; tentando = false; refreshPolling(); pararMidiaNativa()
                     setStatus(if (estava) "PC desconectado" else "Falha na conexão", cAlerta)
                     when {
                         estava -> voltarSozinho(5000)                          // caiu: tenta voltar uma vez
@@ -1508,7 +1531,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     if (socket !== ws) return@runOnUiThread
                     val estava = paired
-                    paired = false; tentando = false; refreshPolling(); setStatus("PC desconectado", cAlerta); renderPage()
+                    paired = false; tentando = false; refreshPolling(); pararMidiaNativa(); setStatus("PC desconectado", cAlerta); renderPage()
                     if (estava) voltarSozinho(5000)
                 }
             }
@@ -1521,7 +1544,7 @@ class MainActivity : Activity() {
         if (paired) ws?.send(JSONObject().put("type", "forget").toString())
         ws?.close(1000, "desconectado pelo usuário")
         chavePc = ""; prefs.edit().remove("pc_token").apply()
-        paired = false; tentando = false; refreshPolling(); setStatus("Não conectado", cAlerta); renderPage()
+        paired = false; tentando = false; refreshPolling(); pararMidiaNativa(); setStatus("Não conectado", cAlerta); renderPage()
     }
 
     private fun refreshPolling() {
@@ -1536,6 +1559,66 @@ class MainActivity : Activity() {
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+
+    @Suppress("DEPRECATION")
+    private fun registrarReceiverMidia() {
+        if (mediaReceiverRegistered) return
+        val filter = IntentFilter(DeckraMediaService.ACTION_REMOTE_COMMAND)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(mediaCommandReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(mediaCommandReceiver, filter)
+        }
+        mediaReceiverRegistered = true
+    }
+
+    /**
+     * Replica a sessão de mídia que o DECKRA Desktop já envia em s.midia.
+     * Os controles do Android devolvem os mesmos comandos usados pelo cartão Mídia do aplicativo.
+     */
+    private fun atualizarMidiaNativa(s: JSONObject?) {
+        if (!paired) {
+            pararMidiaNativa()
+            return
+        }
+
+        val midia = if (temRecurso(s, "midia")) s?.optJSONObject("midia") else null
+        val duracaoSegundos = midia?.optDouble("dur", 0.0) ?: 0.0
+        val posicaoSegundos = midia?.optDouble("pos", 0.0) ?: 0.0
+        val duracaoMs = if (duracaoSegundos.isFinite() && duracaoSegundos > 0.0)
+            (duracaoSegundos * 1000.0).toLong() else 0L
+        val posicaoMs = if (posicaoSegundos.isFinite() && posicaoSegundos > 0.0)
+            (posicaoSegundos * 1000.0).toLong().coerceAtMost(if (duracaoMs > 0L) duracaoMs else Long.MAX_VALUE)
+            else 0L
+
+        val intent = Intent(this, DeckraMediaService::class.java)
+            .setAction(DeckraMediaService.ACTION_UPDATE)
+            .putExtra(DeckraMediaService.EXTRA_TITLE, midia?.optString("titulo").orEmpty().ifBlank { "Nada tocando agora" })
+            .putExtra(DeckraMediaService.EXTRA_ARTIST, midia?.optString("artista").orEmpty())
+            .putExtra(DeckraMediaService.EXTRA_APP, midia?.optString("app").orEmpty().ifBlank { "DECKRA" })
+            .putExtra(DeckraMediaService.EXTRA_DURATION_MS, duracaoMs)
+            .putExtra(DeckraMediaService.EXTRA_POSITION_MS, posicaoMs)
+            .putExtra(DeckraMediaService.EXTRA_PLAYING, midia?.optBoolean("tocando") ?: false)
+            .putExtra(DeckraMediaService.EXTRA_SEEKABLE, midia?.optBoolean("pode_buscar") ?: false)
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (mediaServiceStarted) startService(intent) else startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+            mediaServiceStarted = true
+        } catch (e: Exception) {
+            mediaServiceStarted = false
+            android.util.Log.e("DECKRA", "Não foi possível iniciar os controles nativos de mídia.", e)
+        }
+    }
+
+    private fun pararMidiaNativa() {
+        if (!mediaServiceStarted) return
+        stopService(Intent(this, DeckraMediaService::class.java))
+        mediaServiceStarted = false
+    }
 
     // =====================================================================
     //  Atualização do próprio aplicativo: mesmo esquema do DECKRA APP do PC. Um versao.json no
@@ -1692,6 +1775,11 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(poll)
+        pararMidiaNativa()
+        if (mediaReceiverRegistered) {
+            runCatching { unregisterReceiver(mediaCommandReceiver) }
+            mediaReceiverRegistered = false
+        }
         socket?.close(1000, "app fechado")
         client.dispatcher.executorService.shutdown()
         super.onDestroy()
