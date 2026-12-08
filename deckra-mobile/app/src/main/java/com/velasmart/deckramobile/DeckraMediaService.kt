@@ -102,7 +102,8 @@ class DeckraMediaService : Service() {
         seekable = intent.getBooleanExtra(EXTRA_SEEKABLE, false) && durationMs > 0L
 
         val signature = listOf(title, artist, app, durationMs, playing, seekable).joinToString("|")
-        if (signature != lastNotificationSignature) {
+        val notificationChanged = signature != lastNotificationSignature
+        if (notificationChanged) {
             session.setMetadata(
                 MediaMetadataCompat.Builder()
                     .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
@@ -148,7 +149,7 @@ class DeckraMediaService : Service() {
                 startForeground(NOTIFICATION_ID, notification)
             }
             foreground = true
-        } else if (signature != lastNotificationSignature || playing) {
+        } else if (notificationChanged) {
             // O estado da MediaSession já atualiza a barra de progresso; a notificação só
             // precisa ser redesenhada quando metadados ou o botão Play/Pause mudam.
             runCatching { getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification) }
