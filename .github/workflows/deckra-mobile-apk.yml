@@ -34,6 +34,8 @@ jobs:
       signed: "${{ steps.signing.outputs.enabled }}"
       version_code: "${{ steps.app-version.outputs.code }}"
       version_name: "${{ steps.app-version.outputs.name }}"
+      preview_version_code: "${{ steps.app-version.outputs.preview_code }}"
+      preview_version_name: "${{ steps.app-version.outputs.preview_name }}"
     steps:
       - uses: actions/checkout@v4
       - name: Determine next Android version
@@ -42,6 +44,7 @@ jobs:
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
+          import os
           from pathlib import Path
           data = json.loads(Path("mobile/versao.json").read_text(encoding="utf-8"))
           current_code = int(data.get("versionCode", 0))
@@ -52,8 +55,14 @@ jobs:
           else:
               parts = [int(part) for part in parts]
           parts[2] += 1
+          next_name = ".".join(map(str, parts))
+          run_number = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
           print(f"code={current_code + 1}")
-          print(f"name={'.'.join(map(str, parts))}")
+          print(f"name={next_name}")
+          # The isolated .preview package has its own increasing build number.
+          # This avoids reusing versionCode 38 while the stable manifest is intentionally unchanged.
+          print(f"preview_code={current_code + run_number + 1}")
+          print(f"preview_name={next_name}-preview.{run_number}")
           PY
       - uses: actions/setup-java@v4
         with:
@@ -95,7 +104,7 @@ jobs:
       - name: Build isolated debug APK for testing only
         if: steps.signing.outputs.enabled != 'true'
         run: |
-          gradle -p deckra-mobile -PdeckraVersionCode=${{ steps.app-version.outputs.code }} -PdeckraVersionName=${{ steps.app-version.outputs.name }} assembleDebug
+          gradle -p deckra-mobile -PdeckraVersionCode=${{ steps.app-version.outputs.preview_code }} -PdeckraVersionName=${{ steps.app-version.outputs.preview_name }} assembleDebug
           cp deckra-mobile/app/build/outputs/apk/debug/app-debug.apk deckra-mobile.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -165,9 +174,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: deckra-mobile-preview
-          name: DECKRA Mobile • versão de testes ${{ github.run_number }}
+          name: DECKRA Mobile • ${{ needs.build-android.outputs.preview_version_name }}
           body: |
-            Versão de testes isolada. O APK usa o applicationId com sufixo .preview e instala como um app separado.
+            Versão de testes isolada: ${{ needs.build-android.outputs.preview_version_name }} (versionCode ${{ needs.build-android.outputs.preview_version_code }}).
+            O APK usa o applicationId com sufixo .preview e instala como um app separado.
             Não substitui nem atualiza o DECKRA Mobile normal. O canal de atualização dentro do app só recebe builds
             assinadas com a chave estável configurada nos secrets do repositório.
             O ZIP Windows inclui painel gráfico, serviço Bridge e script de configuração de Firewall.
