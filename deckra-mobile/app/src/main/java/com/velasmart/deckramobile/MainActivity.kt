@@ -88,6 +88,9 @@ class MainActivity : Activity() {
     private var mediaReceiverRegistered = false
     private var artworkCacheKey = ""
     private var artworkCache: Bitmap? = null
+    private var artworkRequestKey = ""
+    private var artworkRequest: Call? = null
+    private var artworkLastAttemptAt = 0L
     private var artworkBytesBitmap: Bitmap? = null
     private var artworkBytesGeneration = Int.MIN_VALUE
     private var artworkBytesCache: ByteArray? = null
@@ -497,7 +500,7 @@ class MainActivity : Activity() {
                 mdArtista.text = m.optString("artista")
                 val capa = artworkDaMidia(m)
                 if (capa != null) mdIcone.setImageBitmap(capa) else pintarIcone(mdIcone, m.optString("alvo"))
-                mdVisualizador.definir(m.optBoolean("tocando"))
+                mdVisualizador.definir(nivelDaMidia(s, m))
                 val dur = m.optDouble("dur", 0.0); val pos = m.optDouble("pos", 0.0)
                 prog.definir(pos, dur, m.optBoolean("pode_buscar"))
                 if (!prog.arrastando) mdT0.text = tempo(pos)
@@ -614,7 +617,7 @@ class MainActivity : Activity() {
                 mdApp.text = m.optString("app"); mdTitulo.text = m.optString("titulo").ifBlank { "Sem título" }; mdArtista.text = m.optString("artista")
                 val capa = artworkDaMidia(m)
                 if (capa != null) mdIcone.setImageBitmap(capa) else pintarIcone(mdIcone, m.optString("alvo"))
-                mdVisualizador.definir(m.optBoolean("tocando"))
+                mdVisualizador.definir(nivelDaMidia(s, m))
                 val dur = m.optDouble("dur", 0.0)
                 prog.definir(m.optDouble("pos", 0.0), dur, m.optBoolean("pode_buscar"))
                 prog.visibility = if (dur > 0) View.VISIBLE else View.INVISIBLE
@@ -1001,6 +1004,59 @@ class MainActivity : Activity() {
         return null
     }
 
+    /**
+     * O DEKRA Desktop envia o pico de áudio de cada canal em "nivel" (0..1).
+     * Associa a mídia ao canal cujo alvo/nome corresponde à fonte de reprodução.
+     */
+    private fun nivelDaMidia(estado: JSONObject, midia: JSONObject): Float {
+        fun normalizar(valor: String): String = valor
+            .substringAfterLast('\\')
+            .substringAfterLast('/')
+            .removeSuffix(".exe")
+            .lowercase()
+            .replace(Regex("[^a-z0-9]"), "")
+
+        val fontes = listOf("alvo", "app", "processo", "processName", "process_name", "nome")
+            .mapNotNull { chave ->
+                midia.optString(chave).takeIf { it.isNotBlank() && it != "null" }?.let(::normalizar)
+            }
+            .filter { it.length >= 3 }
+            .distinct()
+
+        val canais = estado.optJSONArray("canais")
+        if (canais != null && fontes.isNotEmpty()) {
+            val niveis = mutableListOf<Float>()
+            for (i in 0 until canais.length()) {
+                val canal = canais.optJSONObject(i) ?: continue
+                val identidade = listOf("alvo", "nome", "app", "processo", "processName", "process_name")
+                    .mapNotNull { chave ->
+                        canal.optString(chave).takeIf { it.isNotBlank() && it != "null" }?.let(::normalizar)
+                    }
+                    .filter { it.length >= 3 }
+
+                val corresponde = fontes.any { fonte ->
+                    identidade.any { alvo ->
+                        alvo == fonte ||
+                            (minOf(alvo.length, fonte.length) >= 5 && (alvo.contains(fonte) || fonte.contains(alvo)))
+                    }
+                }
+                if (corresponde) {
+                    val pico = canal.optDouble("nivel", 0.0)
+                    if (pico.isFinite()) niveis += pico.toFloat().coerceIn(0f, 1f)
+                }
+            }
+            if (niveis.isNotEmpty()) return niveis.maxOrNull() ?: 0f
+        }
+
+        // Compatibilidade com versões do protocolo que incluam o pico diretamente em midia.
+        for (chave in listOf("nivel", "peak", "audioLevel", "audio_level", "nivel_audio")) {
+            if (!midia.has(chave) || midia.isNull(chave)) continue
+            val valor = midia.optDouble(chave, Double.NaN)
+            if (valor.isFinite()) return valor.toFloat().coerceIn(0f, 1f)
+        }
+        return 0f
+    }
+
     private fun JSONObject.optValor(): Int? = if (isNull("valor")) null else optInt("valor").coerceIn(0, 100)
 
     private fun pintarIcone(v: ImageView, alvo: String) {
@@ -1369,37 +1425,48 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Equalizador visual animado. O protocolo atual não envia amostras de áudio, portanto as
-     * barras acompanham o estado Play/Pause e não representam o volume real do PC.
+     * VU da fonte atual. A intensidade vem do pico medido no canal do aplicativo,
+     * não de uma animação baseada apenas no estado Play/Pause.
      */
     private inner class VisualizadorMidia(ctx: Context) : View(ctx) {
-        private var tocando = false
+        private var nivelAlvo = 0f
+        private var nivelExibido = 0f
+        private var ultimoFrame = 0L
         private val tinta = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
 
-        fun definir(ativo: Boolean) {
-            if (tocando == ativo) return
-            tocando = ativo
+        fun definir(pico: Float) {
+            val valor = pico.coerceIn(0f, 1f)
+            nivelAlvo = if (valor <= 0.016f) 0f
+                else (1f + 20f * kotlin.math.log10(valor) / 36f).coerceIn(0f, 1f)
             invalidate()
         }
 
         override fun onDraw(canvas: Canvas) {
+            val agora = System.currentTimeMillis()
+            val delta = if (ultimoFrame == 0L) 0.016f
+                else ((agora - ultimoFrame).coerceIn(1L, 100L) / 1000f)
+            ultimoFrame = agora
+
+            // Ataque rápido e queda suave, sem pulsação artificial.
+            val velocidade = if (nivelAlvo > nivelExibido) 18f else 5f
+            nivelExibido += (nivelAlvo - nivelExibido) * min(1f, velocidade * delta)
+            if (kotlin.math.abs(nivelAlvo - nivelExibido) > 0.004f && isAttachedToWindow) {
+                postInvalidateDelayed(32L)
+            }
+
             val quantidade = 34
             val espacamento = 2.2f * d
             val larguraBarra = ((width - (quantidade - 1) * espacamento) / quantidade).coerceAtLeast(1f)
             val centro = height / 2f
-            val instante = System.currentTimeMillis() / 1000f
 
             for (i in 0 until quantidade) {
                 val proporcao = i.toFloat() / (quantidade - 1)
-                val pulso = (sin(instante * 4.1f + i * 0.68f) + 1f) / 2f
-                val envelope = 0.24f + 0.76f * sin(proporcao * 3.14159f).coerceAtLeast(0f)
-                val altura = if (tocando) {
-                    dp(4).toFloat() + dp(22) * pulso * envelope
-                } else {
-                    dp(4).toFloat() + dp(4) * envelope
-                }
+                val envelope = 0.28f + 0.72f * sin(proporcao * 3.14159f).coerceAtLeast(0f)
+                val intensidade = (nivelExibido * envelope).coerceIn(0f, 1f)
+                val altura = dp(2).toFloat() + dp(26) * intensidade
                 val esquerda = i * (larguraBarra + espacamento)
                 val topo = centro - altura / 2f
+
                 tinta.shader = LinearGradient(
                     esquerda, topo, esquerda, topo + altura,
                     cAzul, cRoxoArco, Shader.TileMode.CLAMP
@@ -1410,7 +1477,6 @@ class MainActivity : Activity() {
                 )
             }
             tinta.shader = null
-            if (tocando && isAttachedToWindow) postInvalidateDelayed(80L)
         }
     }
 
@@ -1712,25 +1778,145 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Prioriza uma capa enviada pelo desktop (se disponível); usa o ícone do aplicativo como
-     * fallback, obtido pelo comando get_icone já existente no protocolo.
+     * Lê capa em Base64/data URI ou URL. O desktop pode enviar a arte como campo direto ou
+     * como objeto com url/uri/src/base64/data. Sem imagem no protocolo, usa o ícone do app.
      */
+    private fun valorDeImagem(valor: Any?): String? = when (valor) {
+        is String -> valor.trim().takeIf { it.isNotBlank() && it != "null" }
+        is JSONObject -> {
+            var resultado: String? = null
+            for (chave in listOf("url", "uri", "src", "href", "base64", "data")) {
+                resultado = valorDeImagem(valor.opt(chave))
+                if (!resultado.isNullOrBlank()) break
+            }
+            resultado
+        }
+        else -> null
+    }
+
+    private fun fonteDaCapa(midia: JSONObject): Pair<String, Boolean>? {
+        val base64Keys = listOf(
+            "capa_base64", "cover_base64", "artwork_base64", "album_art_base64",
+            "albumArtBase64", "thumbnail_base64", "thumb_base64", "imagem_base64", "image_base64"
+        )
+        for (chave in base64Keys) {
+            val valor = valorDeImagem(midia.opt(chave)) ?: continue
+            if (valor.startsWith("http://", true) || valor.startsWith("https://", true)) return valor to true
+            return valor to false
+        }
+
+        val urlKeys = listOf(
+            "capa_url", "cover_url", "artwork_url", "album_art_url", "albumArtUrl",
+            "thumbnail_url", "thumb_url", "imagem_url", "image_url"
+        )
+        for (chave in urlKeys) {
+            val valor = valorDeImagem(midia.opt(chave)) ?: continue
+            if (valor.startsWith("http://", true) || valor.startsWith("https://", true)) return valor to true
+        }
+
+        // Compatibilidade com nomes comuns de metadados de mídia.
+        val genericKeys = listOf(
+            "capa", "cover", "artwork", "album_art", "albumArt",
+            "thumbnail", "thumb", "imagem", "image"
+        )
+        for (chave in genericKeys) {
+            val valor = valorDeImagem(midia.opt(chave)) ?: continue
+            if (valor.startsWith("http://", true) || valor.startsWith("https://", true)) return valor to true
+            if (valor.startsWith("data:image/", true) || valor.length > 128) return valor to false
+        }
+        return null
+    }
+
+    private fun decodificarImagem(bytes: ByteArray): Bitmap? {
+        if (bytes.isEmpty() || bytes.size > 8 * 1024 * 1024) return null
+        val limites = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, limites)
+        if (limites.outWidth <= 0 || limites.outHeight <= 0) return null
+
+        var amostra = 1
+        while (limites.outWidth / amostra > 512 || limites.outHeight / amostra > 512) amostra *= 2
+        return BitmapFactory.decodeByteArray(
+            bytes, 0, bytes.size,
+            BitmapFactory.Options().apply { inSampleSize = amostra }
+        )
+    }
+
+    private fun decodificarBase64Imagem(valor: String): Bitmap? = runCatching {
+        val conteudo = valor.substringAfter("base64,", valor).replace(" ", "")
+        if (conteudo.length > 12_000_000) return@runCatching null
+        decodificarImagem(Base64.decode(conteudo, Base64.DEFAULT))
+    }.getOrNull()
+
+    private fun carregarCapaRemota(url: String) {
+        if (artworkCacheKey == url && artworkCache != null) return
+        if (artworkRequestKey == url && artworkRequest != null) return
+        if (artworkRequestKey == url && System.currentTimeMillis() - artworkLastAttemptAt < 10_000L) return
+
+        artworkRequest?.cancel()
+        artworkRequestKey = url
+        artworkCacheKey = url
+        artworkCache = null
+        artworkLastAttemptAt = System.currentTimeMillis()
+
+        val requisicao = runCatching { Request.Builder().url(url).get().build() }.getOrNull() ?: return
+        val chamada = client.newCall(requisicao)
+        artworkRequest = chamada
+        chamada.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: java.io.IOException) {
+                handler.post { if (artworkRequest === call) artworkRequest = null }
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                val imagem = response.use {
+                    if (!it.isSuccessful) return@use null
+                    val corpo = it.body ?: return@use null
+                    if (corpo.contentLength() > 8L * 1024L * 1024L) return@use null
+                    val bytes = corpo.bytes()
+                    if (bytes.size > 8 * 1024 * 1024) null else decodificarImagem(bytes)
+                }
+                handler.post {
+                    if (artworkRequest === call && artworkRequestKey == url) {
+                        artworkRequest = null
+                        if (imagem != null) {
+                            artworkCacheKey = url
+                            artworkCache = imagem
+                            deckra?.let { estado ->
+                                atualizarMidiaNativa(estado)
+                                atualizadores.toList().forEach { atualizar -> atualizar(estado) }
+                            }
+                        }
+                    }
+                }
+            }
+        })
+    }
+
     private fun artworkDaMidia(midia: JSONObject?): Bitmap? {
         if (midia == null) return null
         val alvo = midia.optString("alvo")
-        val codificado = listOf("capa_base64", "artwork_base64", "album_art_base64")
-            .map { midia.optString(it) }
-            .firstOrNull { it.isNotBlank() && it != "null" }
+        val fonte = fonteDaCapa(midia)
+        if (fonte == null) {
+            artworkRequest?.cancel()
+            artworkRequest = null
+            artworkRequestKey = ""
+            artworkCacheKey = ""
+            artworkCache = null
+            return icones[alvo]
+        }
+        val (valor, ehUrl) = fonte
 
-        if (codificado.isNullOrBlank()) return icones[alvo]
+        if (ehUrl) {
+            carregarCapaRemota(valor)
+            return if (artworkCacheKey == valor && artworkCache != null) artworkCache else icones[alvo]
+        }
 
-        val chave = codificado.hashCode().toString()
+        val chave = "base64:" + valor.hashCode() + ":" + valor.length
         if (chave != artworkCacheKey) {
+            artworkRequest?.cancel()
+            artworkRequest = null
+            artworkRequestKey = ""
             artworkCacheKey = chave
-            artworkCache = runCatching {
-                val dados = Base64.decode(codificado.substringAfter("base64,", codificado), Base64.DEFAULT)
-                BitmapFactory.decodeByteArray(dados, 0, dados.size)
-            }.getOrNull()
+            artworkCache = decodificarBase64Imagem(valor)
         }
         return artworkCache ?: icones[alvo]
     }
@@ -1916,6 +2102,8 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(poll)
+        artworkRequest?.cancel()
+        artworkRequest = null
         pararMidiaNativa()
         if (mediaReceiverRegistered) {
             runCatching { unregisterReceiver(mediaCommandReceiver) }
