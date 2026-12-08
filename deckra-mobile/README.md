@@ -10,6 +10,10 @@ Aplicativo **Android nativo em Kotlin** para acessar o DECKRA APP do PC pela red
 
 O cliente apresenta as telas Início, Aplicativos, Microfone, Equalizador e Configurações; em paisagem, também oferece o modo DECKRA com os canais do controlador. O estado é consultado pelo PC enquanto há conexão ativa. A interface inclui controles de volume, mudo, seleção de aplicativos, controles de mídia e ajustes de equalizador, mas a disponibilidade de cada comando depende do protocolo implementado no PC.
 
+### Controles de mídia do Android
+
+Quando o celular está pareado ao DECKRA Desktop, o aplicativo mantém uma sessão de mídia nativa do Android. O player aparece nas notificações e na tela de bloqueio com título, artista/aplicativo, Play/Pause, faixa anterior, próxima faixa e progresso. O Android também pode exibir o controle de busca (scrubber) quando o PC informa `pode_buscar=true` e uma duração válida. Os botões reutilizam os comandos `midia_comando` (`tocar`, `anterior`, `proxima`) e `midia_buscar` já usados pelo cartão Mídia dentro do aplicativo.
+
 ## Comunicação e pareamento
 
 - Descoberta de PCs por broadcast UDP na porta **37891**, com a mensagem `DECKRA_DISCOVER_V2`.
