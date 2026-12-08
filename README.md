@@ -5,7 +5,7 @@
 
   <img src="https://img.shields.io/badge/DECKRA-SOFTWARE%20%2B%20MOBILE-7157d9?style=for-the-badge" alt="DECKRA Software e Mobile">
   <img src="https://img.shields.io/badge/WINDOWS-2.0.1-315b91?style=for-the-badge&logo=windows" alt="Windows 2.0.1">
-  <img src="https://img.shields.io/badge/ANDROID-1.0.1-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android 1.0.1">
+  <img src="https://img.shields.io/badge/ANDROID-1.0.3-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android 1.0.3">
   <img src="https://img.shields.io/badge/SOURCE-TAURI%20%7C%20KOTLIN%20%7C%20RUST-24202c?style=for-the-badge" alt="Tauri Kotlin Rust">
 
   <h1>DECKRA</h1>
@@ -30,7 +30,7 @@ O código-fonte, manifestos de distribuição e binários DECKRA foram transferi
 | Plataforma | Versão distribuída | Arquivo | Download |
 |---|---:|---|---|
 | Windows | **2.0.1** | instalador/DECKRA-Setup.exe | [Baixar instalador](https://raw.githubusercontent.com/Morfy3D/Deckra/main/instalador/DECKRA-Setup.exe) |
-| Android | **1.0.1** | mobile/DECKRA-Mobile.apk | [Baixar APK](https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/DECKRA-Mobile.apk) |
+| Android | **1.0.3 (teste)** | mobile/DECKRA-Mobile.apk | [Baixar APK](https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/DECKRA-Mobile.apk) |
 
 Os manifestos em instalador/versao.json e mobile/versao.json registram versão, URL, tamanho, SHA-256 e notas. Atualize tamanho e hash a partir do binário final sempre que substituir um arquivo.
 
@@ -53,7 +53,15 @@ O projeto deckra-app/ é um scaffold em **Tauri 2, React, TypeScript e Rust**, v
 
 ## DECKRA Mobile e Bridge
 
-deckra-mobile/ contém o aplicativo Android nativo em Kotlin para controlar o software do PC pela rede local. É um projeto de acesso antecipado. A distribuição rastreada em mobile/DECKRA-Mobile.apk possui seu próprio manifesto; mantenha o manifesto sincronizado com o APK publicado.
+deckra-mobile/ contém o aplicativo Android nativo em Kotlin para controlar o software do PC pela rede local. É um projeto de acesso antecipado. A versão distribuída atualmente é a **1.0.3 (versionCode 37)**, publicada como APK de testes com assinatura debug. A distribuição rastreada em mobile/DECKRA-Mobile.apk possui seu próprio manifesto em mobile/versao.json; o workflow atualiza os dois arquivos após uma publicação bem-sucedida.
+
+O Mobile oferece uma sessão de mídia nativa do Android enquanto está conectado ao PC: controles de faixa anterior, Play/Pause e próxima faixa nas notificações e na tela bloqueada, além de busca na reprodução quando a fonte informa duração e suporte a seek. No Android 13 ou superior, o usuário precisa conceder a permissão de notificações para que o player possa aparecer normalmente.
+
+- [Baixar APK DECKRA Mobile 1.0.3](https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/DECKRA-Mobile.apk)
+- [Release de testes](https://github.com/Morfy3D/Deckra/releases/tag/deckra-mobile-preview)
+- Para verificar pelo aplicativo: **Ajustes → Atualizações → Verificar agora**.
+
+**Atenção:** o APK 1.0.3 usa assinatura de depuração porque os secrets de assinatura estável não estão configurados no repositório. O Android pode recusar a atualização por cima de uma instalação assinada com outra chave. Nesse caso, será necessário remover a versão anterior e instalar o APK de teste; isso apaga os dados locais e o pareamento.
 
 O diretório deckra-bridge/ preserva o painel e o serviço Windows usados pelo fluxo existente de build do aplicativo Mobile. deckra-app/bridge/ contém a Bridge auxiliar do novo scaffold desktop. São componentes de gerações diferentes.
 
@@ -75,7 +83,7 @@ O material de referência visual está em [docs/deckra-software-image-prompt.txt
 
 ### DECKRA Mobile e Bridge Windows
 
-O workflow .github/workflows/deckra-mobile-apk.yml compila o APK e a Bridge Windows quando há alterações nas respectivas pastas ou quando iniciado manualmente. Ele publica artefatos de teste e, com os secrets de assinatura configurados, pode publicar uma release de pré-lançamento.
+O workflow .github/workflows/deckra-mobile-apk.yml compila o APK Android e a Bridge Windows em pushes para main, em pull requests que alteram os componentes relacionados e quando iniciado manualmente. Pull requests executam validação, sem publicar releases. Após um push válido em main, o workflow publica a prévia de testes (sem chave de assinatura estável) ou a build assinada, quando os quatro secrets de assinatura estiverem configurados. Em seguida, atualiza mobile/DECKRA-Mobile.apk e mobile/versao.json com versão, versionCode, tamanho e SHA-256.
 
 Para gerar o APK localmente, use JDK 17, Gradle 8.9 e Android SDK 35:
 
