@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
@@ -37,6 +39,7 @@ class DeckraMediaService : Service() {
         const val EXTRA_POSITION_MS = "position_ms"
         const val EXTRA_PLAYING = "playing"
         const val EXTRA_SEEKABLE = "seekable"
+        const val EXTRA_ARTWORK = "artwork"
 
         private const val CHANNEL_ID = "deckra_pc_media"
         private const val CHANNEL_NAME = "Player do DECKRA"
@@ -52,6 +55,8 @@ class DeckraMediaService : Service() {
     private var positionMs = 0L
     private var playing = false
     private var seekable = false
+    private var artwork: Bitmap? = null
+    private var artworkSignature = ""
     private var lastNotificationSignature = ""
 
     override fun onCreate() {
@@ -101,19 +106,31 @@ class DeckraMediaService : Service() {
         playing = intent.getBooleanExtra(EXTRA_PLAYING, false)
         seekable = intent.getBooleanExtra(EXTRA_SEEKABLE, false) && durationMs > 0L
 
-        val signature = listOf(title, artist, app, durationMs, playing, seekable).joinToString("|")
+        val artworkBytes = intent.getByteArrayExtra(EXTRA_ARTWORK)
+        val nextArtworkSignature = artworkBytes?.contentHashCode()?.toString().orEmpty()
+        if (nextArtworkSignature != artworkSignature) {
+            artwork = artworkBytes?.let { bytes ->
+                runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
+            }
+            artworkSignature = nextArtworkSignature
+        }
+
+        val signature = listOf(title, artist, app, durationMs, playing, seekable, artworkSignature).joinToString("|")
         val notificationChanged = signature != lastNotificationSignature
         if (notificationChanged) {
-            session.setMetadata(
-                MediaMetadataCompat.Builder()
-                    .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
-                    .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artist.ifBlank { app })
-                    .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, app)
-                    .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, title)
-                    .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, artist.ifBlank { app })
-                    .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, durationMs)
-                    .build()
-            )
+            val metadata = MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artist.ifBlank { app })
+                .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, app)
+                .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, title)
+                .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, artist.ifBlank { app })
+                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, durationMs)
+            artwork?.let { bitmap ->
+                metadata
+                    .putBitmap(MediaMetadataCompat.METADATA_KEY_ART, bitmap)
+                    .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, bitmap)
+            }
+            session.setMetadata(metadata.build())
             lastNotificationSignature = signature
         }
 
@@ -164,7 +181,7 @@ class DeckraMediaService : Service() {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             pendingIntentFlags()
         )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(title)
             .setContentText(artist.ifBlank { if (title == "Nada tocando agora") "Conectado ao PC" else app })
@@ -203,7 +220,10 @@ class DeckraMediaService : Service() {
                     .setMediaSession(session.sessionToken)
                     .setShowActionsInCompactView(0, 1, 2)
             )
-            .build()
+
+        val currentArtwork = artwork
+        if (currentArtwork != null) builder.setLargeIcon(currentArtwork)
+        return builder.build()
     }
 
     private fun commandPendingIntent(command: String, requestCode: Int): PendingIntent {

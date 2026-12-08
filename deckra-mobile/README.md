@@ -12,7 +12,7 @@ O cliente apresenta as telas Início, Aplicativos, Microfone, Equalizador e Conf
 
 ### Controles de mídia do Android
 
-Quando o celular está pareado ao DECKRA Desktop e há uma faixa ativa, o aplicativo mantém uma sessão de mídia nativa do Android. O player pode aparecer nas notificações e na tela de bloqueio com título, artista/aplicativo, Play/Pause, faixa anterior, próxima faixa e progresso. O Android também pode exibir o controle de busca (scrubber) quando o PC informa `pode_buscar=true` e uma duração válida. Os botões reutilizam os comandos `midia_comando` (`tocar`, `anterior`, `proxima`) e `midia_buscar` já usados pelo cartão Mídia dentro do aplicativo. No Android 13 ou superior, conceda a permissão de notificações solicitada pelo app; sem ela, a notificação de mídia pode não ser exibida como esperado.
+Quando o celular está pareado ao DECKRA Desktop e há uma faixa ativa, o aplicativo mantém uma sessão de mídia nativa do Android. O player dentro do app mostra o ícone da fonte, título, artista, equalizador visual animado, progresso e controles de faixa. A notificação e a tela bloqueada usam os metadados e a imagem enviados à MediaSession; quando o desktop não fornece capa da faixa, o aplicativo usa o ícone do programa como fallback. O Android também pode exibir o controle de busca (scrubber) quando o PC informa `pode_buscar=true` e uma duração válida. Os botões reutilizam os comandos `midia_comando` (`tocar`, `anterior`, `proxima`) e `midia_buscar` já usados pelo player dentro do aplicativo. No Android 13 ou superior, conceda a permissão de notificações solicitada pelo app; sem ela, a notificação de mídia pode não ser exibida como esperado.
 
 ## Comunicação e pareamento
 

@@ -40,6 +40,7 @@ import androidx.core.content.FileProvider
 import okhttp3.*
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.*
 import java.util.UUID
@@ -85,6 +86,11 @@ class MainActivity : Activity() {
     private var estiloVolume = "circulo"             // aba Aplicativos: "circulo" ou "deslizante"
     private var mediaServiceStarted = false
     private var mediaReceiverRegistered = false
+    private var artworkCacheKey = ""
+    private var artworkCache: Bitmap? = null
+    private var artworkBytesBitmap: Bitmap? = null
+    private var artworkBytesGeneration = Int.MIN_VALUE
+    private var artworkBytesCache: ByteArray? = null
     private val mediaCommandReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (!paired || intent == null) return
@@ -446,14 +452,21 @@ class MainActivity : Activity() {
         val mdApp = text("", 11f, cFraco).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
         md.third.addView(mdApp)
         val mdInfo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val mdIcone = ImageView(this)
-        mdInfo.addView(mdIcone, LinearLayout.LayoutParams(dp(32), dp(32)))
+        val mdIcone = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = rounded(cDisco, 12, cBorda)
+            clipToOutline = true
+            contentDescription = "Ícone do aplicativo que está reproduzindo"
+        }
+        mdInfo.addView(mdIcone, LinearLayout.LayoutParams(dp(58), dp(58)))
         val mdTextos = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val mdTitulo = text("", 14f, cTexto, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        val mdTitulo = text("", 14f, cTexto, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
         val mdArtista = text("", 11f, cSuave).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
         mdTextos.addView(mdTitulo); mdTextos.addView(mdArtista)
-        mdInfo.addView(mdTextos, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(10) })
+        mdInfo.addView(mdTextos, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(12) })
         md.second.addView(mdInfo)
+        val mdVisualizador = VisualizadorMidia(this)
+        md.second.addView(mdVisualizador, LinearLayout.LayoutParams(-1, dp(28)).apply { topMargin = dp(8) })
         val mdVazio = text("Nada tocando agora", 13f, cSuave).apply { gravity = Gravity.CENTER }
         md.second.addView(mdVazio, LinearLayout.LayoutParams(-1, dp(60)))
         val mdT0 = text("0:00", 10f, cSuave); val mdT1 = text("", 10f, cSuave)
@@ -461,7 +474,7 @@ class MainActivity : Activity() {
             aoArrastar = { seg -> mdT0.text = tempo(seg) }
             aoSoltar = { seg -> send("midia_buscar", JSONObject().put("segundos", seg)) }
         }
-        md.second.addView(prog, LinearLayout.LayoutParams(-1, dp(26)).apply { topMargin = dp(8) })
+        md.second.addView(prog, LinearLayout.LayoutParams(-1, dp(26)).apply { topMargin = dp(4) })
         val mdTempos = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         mdTempos.addView(mdT0, LinearLayout.LayoutParams(0, -2, 1f)); mdTempos.addView(mdT1)
         md.second.addView(mdTempos)
@@ -475,14 +488,16 @@ class MainActivity : Activity() {
             val suporta = temRecurso(s, "midia")
             val m = if (suporta) s.optJSONObject("midia") else null
             val tem = m != null
-            for (v in listOf(mdInfo, prog, mdTempos, mdBotoes)) v.visibility = if (tem) View.VISIBLE else View.GONE
+            for (v in listOf(mdInfo, mdVisualizador, prog, mdTempos, mdBotoes)) v.visibility = if (tem) View.VISIBLE else View.GONE
             mdVazio.visibility = if (tem) View.GONE else View.VISIBLE
             mdVazio.text = if (suporta) "Nada tocando agora" else "Atualize o DECKRA APP do PC (1.13.0 ou mais nova) para ver a mídia aqui."
             mdApp.text = m?.optString("app") ?: ""
             if (m != null) {
                 mdTitulo.text = m.optString("titulo").ifBlank { "Sem título" }
                 mdArtista.text = m.optString("artista")
-                pintarIcone(mdIcone, m.optString("alvo"))
+                val capa = artworkDaMidia(m)
+                if (capa != null) mdIcone.setImageBitmap(capa) else pintarIcone(mdIcone, m.optString("alvo"))
+                mdVisualizador.definir(m.optBoolean("tocando"))
                 val dur = m.optDouble("dur", 0.0); val pos = m.optDouble("pos", 0.0)
                 prog.definir(pos, dur, m.optBoolean("pode_buscar"))
                 if (!prog.arrastando) mdT0.text = tempo(pos)
@@ -564,9 +579,23 @@ class MainActivity : Activity() {
         // mídia na lateral
         val md = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = rounded(cPainel, 14, cBorda); setPadding(dp(10), dp(10), dp(10), dp(8)) }
         val mdApp = text("", 10f, cFraco).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
-        val mdTitulo = text("", 13f, cTexto, bold = true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
+        md.addView(mdApp)
+        val mdInfo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val mdIcone = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = rounded(cDisco, 8, cBorda)
+            clipToOutline = true
+            contentDescription = "Ícone do aplicativo que está reproduzindo"
+        }
+        mdInfo.addView(mdIcone, LinearLayout.LayoutParams(dp(42), dp(42)))
+        val mdTextos = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val mdTitulo = text("", 13f, cTexto, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
         val mdArtista = text("", 10f, cSuave).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
-        md.addView(mdApp); md.addView(mdTitulo); md.addView(mdArtista)
+        mdTextos.addView(mdTitulo); mdTextos.addView(mdArtista)
+        mdInfo.addView(mdTextos, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(9) })
+        md.addView(mdInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
+        val mdVisualizador = VisualizadorMidia(this)
+        md.addView(mdVisualizador, LinearLayout.LayoutParams(-1, dp(18)).apply { topMargin = dp(6) })
         val prog = ProgressoView(this).apply { aoSoltar = { seg -> send("midia_buscar", JSONObject().put("segundos", seg)) } }
         md.addView(prog, LinearLayout.LayoutParams(-1, dp(22)).apply { topMargin = dp(4) })
         val mdBotoes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
@@ -583,6 +612,9 @@ class MainActivity : Activity() {
             md.visibility = if (m != null) View.VISIBLE else View.GONE
             if (m != null) {
                 mdApp.text = m.optString("app"); mdTitulo.text = m.optString("titulo").ifBlank { "Sem título" }; mdArtista.text = m.optString("artista")
+                val capa = artworkDaMidia(m)
+                if (capa != null) mdIcone.setImageBitmap(capa) else pintarIcone(mdIcone, m.optString("alvo"))
+                mdVisualizador.definir(m.optBoolean("tocando"))
                 val dur = m.optDouble("dur", 0.0)
                 prog.definir(m.optDouble("pos", 0.0), dur, m.optBoolean("pode_buscar"))
                 prog.visibility = if (dur > 0) View.VISIBLE else View.INVISIBLE
@@ -1336,6 +1368,52 @@ class MainActivity : Activity() {
         override fun performClick(): Boolean { super.performClick(); return true }
     }
 
+    /**
+     * Equalizador visual animado. O protocolo atual não envia amostras de áudio, portanto as
+     * barras acompanham o estado Play/Pause e não representam o volume real do PC.
+     */
+    private inner class VisualizadorMidia(ctx: Context) : View(ctx) {
+        private var tocando = false
+        private val tinta = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
+
+        fun definir(ativo: Boolean) {
+            if (tocando == ativo) return
+            tocando = ativo
+            invalidate()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val quantidade = 34
+            val espacamento = 2.2f * d
+            val larguraBarra = ((width - (quantidade - 1) * espacamento) / quantidade).coerceAtLeast(1f)
+            val centro = height / 2f
+            val instante = System.currentTimeMillis() / 1000f
+
+            for (i in 0 until quantidade) {
+                val proporcao = i.toFloat() / (quantidade - 1)
+                val pulso = (sin(instante * 4.1f + i * 0.68f) + 1f) / 2f
+                val envelope = 0.24f + 0.76f * sin(proporcao * 3.14159f).coerceAtLeast(0f)
+                val altura = if (tocando) {
+                    dp(4).toFloat() + dp(22) * pulso * envelope
+                } else {
+                    dp(4).toFloat() + dp(4) * envelope
+                }
+                val esquerda = i * (larguraBarra + espacamento)
+                val topo = centro - altura / 2f
+                tinta.shader = LinearGradient(
+                    esquerda, topo, esquerda, topo + altura,
+                    cAzul, cRoxoArco, Shader.TileMode.CLAMP
+                )
+                canvas.drawRoundRect(
+                    esquerda, topo, esquerda + larguraBarra, topo + altura,
+                    larguraBarra / 2f, larguraBarra / 2f, tinta
+                )
+            }
+            tinta.shader = null
+            if (tocando && isAttachedToWindow) postInvalidateDelayed(80L)
+        }
+    }
+
     /** Barrinha de tempo do cartão Mídia: arrastar ou tocar leva o vídeo/música para aquele ponto. */
     private inner class ProgressoView(ctx: Context) : View(ctx) {
         private var pos = 0.0; private var dur = 0.0; private var pode = false
@@ -1608,6 +1686,7 @@ class MainActivity : Activity() {
             (posicaoSegundos * 1000.0).toLong().coerceAtMost(if (duracaoMs > 0L) duracaoMs else Long.MAX_VALUE)
             else 0L
 
+        val artwork = artworkDaMidia(midia)
         val intent = Intent(this, DeckraMediaService::class.java)
             .setAction(DeckraMediaService.ACTION_UPDATE)
             .putExtra(DeckraMediaService.EXTRA_TITLE, midia?.optString("titulo").orEmpty().ifBlank { "Nada tocando agora" })
@@ -1617,6 +1696,7 @@ class MainActivity : Activity() {
             .putExtra(DeckraMediaService.EXTRA_POSITION_MS, posicaoMs)
             .putExtra(DeckraMediaService.EXTRA_PLAYING, midia?.optBoolean("tocando") ?: false)
             .putExtra(DeckraMediaService.EXTRA_SEEKABLE, midia?.optBoolean("pode_buscar") ?: false)
+            .putExtra(DeckraMediaService.EXTRA_ARTWORK, bitmapEmBytes(artwork))
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -1629,6 +1709,46 @@ class MainActivity : Activity() {
             mediaServiceStarted = false
             android.util.Log.e("DECKRA", "Não foi possível iniciar os controles nativos de mídia.", e)
         }
+    }
+
+    /**
+     * Prioriza uma capa enviada pelo desktop (se disponível); usa o ícone do aplicativo como
+     * fallback, obtido pelo comando get_icone já existente no protocolo.
+     */
+    private fun artworkDaMidia(midia: JSONObject?): Bitmap? {
+        if (midia == null) return null
+        val alvo = midia.optString("alvo")
+        val codificado = listOf("capa_base64", "artwork_base64", "album_art_base64")
+            .map { midia.optString(it) }
+            .firstOrNull { it.isNotBlank() && it != "null" }
+
+        if (codificado.isNullOrBlank()) return icones[alvo]
+
+        val chave = codificado.hashCode().toString()
+        if (chave != artworkCacheKey) {
+            artworkCacheKey = chave
+            artworkCache = runCatching {
+                val dados = Base64.decode(codificado.substringAfter("base64,", codificado), Base64.DEFAULT)
+                BitmapFactory.decodeByteArray(dados, 0, dados.size)
+            }.getOrNull()
+        }
+        return artworkCache ?: icones[alvo]
+    }
+
+    private fun bitmapEmBytes(bitmap: Bitmap?): ByteArray? {
+        if (bitmap == null || bitmap.isRecycled) return null
+        val generation = bitmap.generationId
+        if (artworkBytesBitmap === bitmap && artworkBytesGeneration == generation) return artworkBytesCache
+        val bytes = runCatching {
+            ByteArrayOutputStream().use { output ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                output.toByteArray()
+            }
+        }.getOrNull()
+        artworkBytesBitmap = bitmap
+        artworkBytesGeneration = generation
+        artworkBytesCache = bytes
+        return bytes
     }
 
     private fun pararMidiaNativa() {
