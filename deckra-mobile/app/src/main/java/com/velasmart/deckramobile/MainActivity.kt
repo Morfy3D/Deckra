@@ -1,9 +1,11 @@
 package com.velasmart.deckramobile
 
+import android.Manifest
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -153,6 +155,7 @@ class MainActivity : Activity() {
         if (!retrato) page = "deckra"
         buildShell()
         renderPage()
+        solicitarPermissaoNotificacoes()
         handler.postDelayed({ checkForUpdates(manual = false) }, 2500)
         voltarSozinho(400)
     }
@@ -1559,6 +1562,20 @@ class MainActivity : Activity() {
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+
+    private fun solicitarPermissaoNotificacoes() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1306)
+    }
+
+    @Deprecated("Deprecated in Android API 33; retained for compatibility with the current Activity implementation")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1306 && (grantResults.isEmpty() || grantResults[0] != PackageManager.PERMISSION_GRANTED)) {
+            toast("Permita as notificações do DECKRA para mostrar o player na tela bloqueada e na barra de notificações.")
+        }
+    }
 
     @Suppress("DEPRECATION")
     private fun registrarReceiverMidia() {
