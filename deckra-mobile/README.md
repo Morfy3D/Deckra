@@ -41,9 +41,10 @@ O manifesto informa versão, versionCode, URL do APK, tamanho, SHA-256 e notas. 
 **Distribuição atual — 1.0.3 / versionCode 37:**
 - [Baixar APK diretamente](https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/DECKRA-Mobile.apk)
 - [Abrir release de testes](https://github.com/Morfy3D/Deckra/releases/tag/deckra-mobile-preview)
-- APK de prévia com assinatura debug. Não é uma versão assinada para distribuição estável.
+- APK de prévia com assinatura debug e identificador de pacote separado: `com.velasmart.deckramobile.preview`. Ele é instalado como um segundo aplicativo, ao lado da versão normal, e não tenta substituí-la.
+- O atualizador interno só recebe builds **release assinadas com a chave estável** configurada nos secrets do repositório. Builds debug nunca são publicadas no manifesto de atualização.
 
-Como a chave debug não é a mesma chave de uma eventual instalação assinada, o Android pode impedir a instalação por cima. Se isso acontecer, será necessário desinstalar a instalação antiga antes de instalar o APK de teste. **Isso remove os dados locais e o pareamento salvos no aplicativo.**
+A primeira migração da versão antiga assinada com uma chave debug temporária para uma release assinada estável pode exigir desinstalar a versão antiga uma única vez. Isso apaga os dados locais e o pareamento salvos no aplicativo. Depois de configurada a chave estável, as atualizações seguintes preservam a assinatura e podem ser instaladas por cima.
 
 ## Build e distribuição
 
