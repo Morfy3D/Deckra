@@ -219,7 +219,7 @@ jobs:
               "notas": notes
           }
           Path("mobile/versao.json").write_text(
-              json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n",
+              json.dumps(manifest, ensure_ascii=False, indent=2) + chr(10),
               encoding="utf-8"
           )
           PY
