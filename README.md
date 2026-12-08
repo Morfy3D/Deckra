@@ -61,7 +61,7 @@ O Mobile oferece uma sessão de mídia nativa do Android enquanto está conectad
 - [Release de testes](https://github.com/Morfy3D/Deckra/releases/tag/deckra-mobile-preview)
 - Para verificar pelo aplicativo: **Ajustes → Atualizações → Verificar agora**.
 
-**Atenção:** o APK 1.0.3 usa assinatura de depuração porque os secrets de assinatura estável não estão configurados no repositório. O Android pode recusar a atualização por cima de uma instalação assinada com outra chave. Nesse caso, será necessário remover a versão anterior e instalar o APK de teste; isso apaga os dados locais e o pareamento.
+**Atenção:** o APK 1.0.3 distribuído pelo manifesto é a versão de compatibilidade atual. APKs de prévia gerados sem a chave estável usam o pacote separado `com.velasmart.deckramobile.preview` e são instalados como outro aplicativo. O atualizador interno só oferece builds release assinadas com a chave estável; a primeira migração de uma instalação antiga assinada com chave debug temporária pode exigir uma reinstalação única.
 
 O diretório deckra-bridge/ preserva o painel e o serviço Windows usados pelo fluxo existente de build do aplicativo Mobile. deckra-app/bridge/ contém a Bridge auxiliar do novo scaffold desktop. São componentes de gerações diferentes.
 
