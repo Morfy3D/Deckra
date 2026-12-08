@@ -1,6 +1,6 @@
 # DECKRA Mobile
 
-Aplicativo **Android nativo em Kotlin** para acessar o DECKRA APP do PC pela rede Wi-Fi. É um protótipo de acesso antecipado e não é o mesmo aplicativo WebView da loja MORFY.
+Aplicativo **Android nativo em Kotlin** para acessar o DECKRA APP do PC pela rede Wi-Fi. É um protótipo de acesso antecipado e não é o mesmo aplicativo WebView da loja MORFY. A versão distribuída atualmente é a **1.0.3 (versionCode 37)**, em canal de testes e assinada com a chave debug.
 
 <div align="center">
   <img src="https://img.shields.io/badge/DECKRA-MOBILE-6f4ad8?style=for-the-badge" alt="DECKRA Mobile">
@@ -12,7 +12,7 @@ O cliente apresenta as telas Início, Aplicativos, Microfone, Equalizador e Conf
 
 ### Controles de mídia do Android
 
-Quando o celular está pareado ao DECKRA Desktop, o aplicativo mantém uma sessão de mídia nativa do Android. O player aparece nas notificações e na tela de bloqueio com título, artista/aplicativo, Play/Pause, faixa anterior, próxima faixa e progresso. O Android também pode exibir o controle de busca (scrubber) quando o PC informa `pode_buscar=true` e uma duração válida. Os botões reutilizam os comandos `midia_comando` (`tocar`, `anterior`, `proxima`) e `midia_buscar` já usados pelo cartão Mídia dentro do aplicativo.
+Quando o celular está pareado ao DECKRA Desktop e há uma faixa ativa, o aplicativo mantém uma sessão de mídia nativa do Android. O player pode aparecer nas notificações e na tela de bloqueio com título, artista/aplicativo, Play/Pause, faixa anterior, próxima faixa e progresso. O Android também pode exibir o controle de busca (scrubber) quando o PC informa `pode_buscar=true` e uma duração válida. Os botões reutilizam os comandos `midia_comando` (`tocar`, `anterior`, `proxima`) e `midia_buscar` já usados pelo cartão Mídia dentro do aplicativo. No Android 13 ou superior, conceda a permissão de notificações solicitada pelo app; sem ela, a notificação de mídia pode não ser exibida como esperado.
 
 ## Comunicação e pareamento
 
@@ -32,15 +32,22 @@ Por isso, o APK e a Bridge são componentes em desenvolvimento e precisam estar 
 
 ## Atualizações pelo próprio aplicativo
 
-O cliente consulta o manifesto mobile/versao.json na branch main deste repositório:
+O cliente consulta automaticamente o manifesto mobile/versao.json na branch main deste repositório ao iniciar, e permite uma nova verificação manual em **Ajustes → Atualizações → Verificar agora**:
 
 `https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/versao.json`
 
-O manifesto informa versão, versionCode, URL do APK, tamanho, SHA-256 e notas. Antes de abrir o instalador do Android, o app verifica tamanho e SHA-256 do arquivo baixado. A instalação ainda exige autorização do usuário para instalar apps de fontes externas.
+O manifesto informa versão, versionCode, URL do APK, tamanho, SHA-256 e notas. O aplicativo só oferece a atualização quando o `versionCode` remoto é maior que o instalado e os metadados do APK são válidos. Antes de abrir o instalador do Android, o app verifica o tamanho e o SHA-256 do arquivo baixado. A instalação ainda exige autorização do usuário para instalar apps de fontes externas.
+
+**Distribuição atual — 1.0.3 / versionCode 37:**
+- [Baixar APK diretamente](https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/DECKRA-Mobile.apk)
+- [Abrir release de testes](https://github.com/Morfy3D/Deckra/releases/tag/deckra-mobile-preview)
+- APK de prévia com assinatura debug. Não é uma versão assinada para distribuição estável.
+
+Como a chave debug não é a mesma chave de uma eventual instalação assinada, o Android pode impedir a instalação por cima. Se isso acontecer, será necessário desinstalar a instalação antiga antes de instalar o APK de teste. **Isso remove os dados locais e o pareamento salvos no aplicativo.**
 
 ## Build e distribuição
 
-O workflow `.github/workflows/deckra-mobile-apk.yml` é acionado por alterações em `deckra-mobile/**`, `deckra-bridge/**` ou no próprio workflow, na branch `main`.
+O workflow `.github/workflows/deckra-mobile-apk.yml` executa build em pushes para `main`, em pull requests que alteram `deckra-mobile/**`, `deckra-bridge/**` ou o próprio workflow, e também pode ser iniciado manualmente. Pull requests executam validação, mas não publicam APK nem release. Após um push válido em `main`, o workflow publica o APK e a Bridge Windows; sem a chave de assinatura estável, a publicação é feita no canal de prévia.
 
 **Ambiente usado pelo workflow:**
 - Android: JDK 17, Gradle 8.9 e Android SDK 35.
@@ -54,7 +61,7 @@ Para gerar APK de release que possa atualizar a instalação assinada existente,
 - `DECKRA_ANDROID_KEY_ALIAS`
 - `DECKRA_ANDROID_KEY_PASSWORD`
 
-Com os quatro secrets válidos, o workflow gera APK assinado e publica os arquivos na release de pré-lançamento [`deckra-mobile-latest`](https://github.com/Morfy3D/Deckra/releases/tag/deckra-mobile-latest). Sem a chave estável, gera APK debug e publica uma prévia em [`deckra-mobile-preview`](https://github.com/Morfy3D/Deckra/releases/tag/deckra-mobile-preview). APK debug não substitui uma instalação assinada com outra chave.
+Com os quatro secrets válidos, o workflow gera APK assinado e publica os arquivos na release de pré-lançamento [`deckra-mobile-latest`](https://github.com/Morfy3D/Deckra/releases/tag/deckra-mobile-latest). Sem a chave estável, gera APK debug e publica uma prévia em [`deckra-mobile-preview`](https://github.com/Morfy3D/Deckra/releases/tag/deckra-mobile-preview). Depois da publicação, a etapa de manifesto copia o APK para `mobile/DECKRA-Mobile.apk` e atualiza `mobile/versao.json` com o versionCode, o tamanho e o SHA-256 correspondentes. APK debug não substitui uma instalação assinada com outra chave.
 
 ## Instalação inicial e Bridge Windows
 
