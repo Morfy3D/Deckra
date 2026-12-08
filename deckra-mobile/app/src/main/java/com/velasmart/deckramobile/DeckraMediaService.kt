@@ -220,9 +220,9 @@ class DeckraMediaService : Service() {
                     .setMediaSession(session.sessionToken)
                     .setShowActionsInCompactView(0, 1, 2)
             )
-            .build()
 
-        if (artwork != null) builder.setLargeIcon(artwork)
+        val currentArtwork = artwork
+        if (currentArtwork != null) builder.setLargeIcon(currentArtwork)
         return builder.build()
     }
 

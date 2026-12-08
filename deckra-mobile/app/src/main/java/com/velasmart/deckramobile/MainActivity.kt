@@ -88,6 +88,9 @@ class MainActivity : Activity() {
     private var mediaReceiverRegistered = false
     private var artworkCacheKey = ""
     private var artworkCache: Bitmap? = null
+    private var artworkBytesBitmap: Bitmap? = null
+    private var artworkBytesGeneration = Int.MIN_VALUE
+    private var artworkBytesCache: ByteArray? = null
     private val mediaCommandReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (!paired || intent == null) return
@@ -492,7 +495,8 @@ class MainActivity : Activity() {
             if (m != null) {
                 mdTitulo.text = m.optString("titulo").ifBlank { "Sem título" }
                 mdArtista.text = m.optString("artista")
-                pintarIcone(mdIcone, m.optString("alvo"))
+                val capa = artworkDaMidia(m)
+                if (capa != null) mdIcone.setImageBitmap(capa) else pintarIcone(mdIcone, m.optString("alvo"))
                 mdVisualizador.definir(m.optBoolean("tocando"))
                 val dur = m.optDouble("dur", 0.0); val pos = m.optDouble("pos", 0.0)
                 prog.definir(pos, dur, m.optBoolean("pode_buscar"))
@@ -608,7 +612,8 @@ class MainActivity : Activity() {
             md.visibility = if (m != null) View.VISIBLE else View.GONE
             if (m != null) {
                 mdApp.text = m.optString("app"); mdTitulo.text = m.optString("titulo").ifBlank { "Sem título" }; mdArtista.text = m.optString("artista")
-                pintarIcone(mdIcone, m.optString("alvo"))
+                val capa = artworkDaMidia(m)
+                if (capa != null) mdIcone.setImageBitmap(capa) else pintarIcone(mdIcone, m.optString("alvo"))
                 mdVisualizador.definir(m.optBoolean("tocando"))
                 val dur = m.optDouble("dur", 0.0)
                 prog.definir(m.optDouble("pos", 0.0), dur, m.optBoolean("pode_buscar"))
@@ -1732,12 +1737,18 @@ class MainActivity : Activity() {
 
     private fun bitmapEmBytes(bitmap: Bitmap?): ByteArray? {
         if (bitmap == null || bitmap.isRecycled) return null
-        return runCatching {
+        val generation = bitmap.generationId
+        if (artworkBytesBitmap === bitmap && artworkBytesGeneration == generation) return artworkBytesCache
+        val bytes = runCatching {
             ByteArrayOutputStream().use { output ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
                 output.toByteArray()
             }
         }.getOrNull()
+        artworkBytesBitmap = bitmap
+        artworkBytesGeneration = generation
+        artworkBytesCache = bytes
+        return bytes
     }
 
     private fun pararMidiaNativa() {
