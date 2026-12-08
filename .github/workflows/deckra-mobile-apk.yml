@@ -26,8 +26,29 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       signed: "${{ steps.signing.outputs.enabled }}"
+      version_code: "${{ steps.app-version.outputs.code }}"
+      version_name: "${{ steps.app-version.outputs.name }}"
     steps:
       - uses: actions/checkout@v4
+      - name: Determine next Android version
+        id: app-version
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+          data = json.loads(Path("mobile/versao.json").read_text(encoding="utf-8"))
+          current_code = int(data.get("versionCode", 0))
+          current_name = str(data.get("versao", "1.0.0"))
+          parts = current_name.split(".")
+          if len(parts) != 3 or not all(part.isdigit() for part in parts):
+              parts = [1, 0, 0]
+          else:
+              parts = [int(part) for part in parts]
+          parts[2] += 1
+          print(f"code={current_code + 1}")
+          print(f"name={'.'.join(map(str, parts))}")
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -63,12 +84,12 @@ jobs:
           DECKRA_KEY_ALIAS: "${{ secrets.DECKRA_ANDROID_KEY_ALIAS }}"
           DECKRA_KEY_PASSWORD: "${{ secrets.DECKRA_ANDROID_KEY_PASSWORD }}"
         run: |
-          gradle -p deckra-mobile -PdeckraVersionCode=${{ github.run_number }} -PdeckraVersionName=0.1.${{ github.run_number }} assembleRelease
+          gradle -p deckra-mobile -PdeckraVersionCode=${{ steps.app-version.outputs.code }} -PdeckraVersionName=${{ steps.app-version.outputs.name }} assembleRelease
           cp deckra-mobile/app/build/outputs/apk/release/app-release.apk deckra-mobile.apk
       - name: Build debug APK for testing only
         if: steps.signing.outputs.enabled != 'true'
         run: |
-          gradle -p deckra-mobile -PdeckraVersionCode=${{ github.run_number }} -PdeckraVersionName=0.1.${{ github.run_number }} assembleDebug
+          gradle -p deckra-mobile -PdeckraVersionCode=${{ steps.app-version.outputs.code }} -PdeckraVersionName=${{ steps.app-version.outputs.name }} assembleDebug
           cp deckra-mobile/app/build/outputs/apk/debug/app-debug.apk deckra-mobile.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -148,3 +169,66 @@ jobs:
           files: |
             preview-assets/deckra-mobile.apk
             preview-assets/DeckraBridge-Windows.zip
+
+  publish-mobile-manifest:
+    needs:
+      - build-android
+      - publish-release
+      - publish-preview
+    if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (needs.publish-release.result == 'success' || needs.publish-preview.result == 'success') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: deckra-mobile-apk
+          path: update-assets
+      - name: Update the in-app updater manifest
+        env:
+          DECKRA_VERSION_NAME: ${{ needs.build-android.outputs.version_name }}
+          DECKRA_VERSION_CODE: ${{ needs.build-android.outputs.version_code }}
+          DECKRA_SIGNED: ${{ needs.build-android.outputs.signed }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="update-assets/deckra-mobile.apk"
+          test -s "$APK"
+          SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          SIZE="$(stat -c%s "$APK")"
+          if [ "$DECKRA_SIGNED" = "true" ]; then
+            URL="https://github.com/Morfy3D/Deckra/releases/download/deckra-mobile-latest/deckra-mobile.apk"
+            NOTES="Player nativo nas notificações e na tela de bloqueio: anterior, Play/Pause, próxima faixa e busca por minutagem. APK assinado com a chave estável."
+          else
+            URL="https://github.com/Morfy3D/Deckra/releases/download/deckra-mobile-preview/deckra-mobile.apk"
+            NOTES="Versão de testes: player nativo nas notificações e na tela de bloqueio, com controles de faixa e busca por minutagem. APK de depuração; pode exigir desinstalar a versão anterior antes de instalar."
+          fi
+          cp "$APK" mobile/DECKRA-Mobile.apk
+          python3 - "$DECKRA_VERSION_NAME" "$DECKRA_VERSION_CODE" "$URL" "$SHA256" "$SIZE" "$NOTES" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          name, code, url, sha256, size, notes = sys.argv[1:]
+          manifest = {
+              "versao": name,
+              "versionCode": int(code),
+              "url": url,
+              "sha256": sha256,
+              "tamanho": int(size),
+              "notas": notes
+          }
+          Path("mobile/versao.json").write_text(
+              json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n",
+              encoding="utf-8"
+          )
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/DECKRA-Mobile.apk mobile/versao.json
+          if git diff --cached --quiet; then
+            echo "Manifesto já está atualizado."
+            exit 0
+          fi
+          git commit -m "release(mobile): publish DECKRA Mobile ${DECKRA_VERSION_NAME}"
+          git push origin main
