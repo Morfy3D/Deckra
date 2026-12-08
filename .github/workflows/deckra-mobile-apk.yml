@@ -15,6 +15,10 @@ on:
       - '.github/workflows/deckra-mobile-apk.yml'
     branches:
       - main
+concurrency:
+  group: deckra-mobile-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 jobs:
