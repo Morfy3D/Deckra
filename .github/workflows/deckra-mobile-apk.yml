@@ -198,10 +198,10 @@ jobs:
           SHA256="$(sha256sum "$APK" | awk '{print $1}')"
           SIZE="$(stat -c%s "$APK")"
           if [ "$DECKRA_SIGNED" = "true" ]; then
-            URL="https://github.com/Morfy3D/Deckra/releases/download/deckra-mobile-latest/deckra-mobile.apk"
+            URL="https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/DECKRA-Mobile.apk"
             NOTES="Player nativo nas notificações e na tela de bloqueio: anterior, Play/Pause, próxima faixa e busca por minutagem. APK assinado com a chave estável."
           else
-            URL="https://github.com/Morfy3D/Deckra/releases/download/deckra-mobile-preview/deckra-mobile.apk"
+            URL="https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/DECKRA-Mobile.apk"
             NOTES="Versão de testes: player nativo nas notificações e na tela de bloqueio, com controles de faixa e busca por minutagem. APK de depuração; pode exigir desinstalar a versão anterior antes de instalar."
           fi
           cp "$APK" mobile/DECKRA-Mobile.apk
