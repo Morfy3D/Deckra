@@ -3,6 +3,28 @@ Morfy3D - https://morfy3d.com.br/deckra
 ==========================================================================
 
 
+2.1.0 beta - 08/12/2026
+--------------------------------------------------------------------------
+Novidades
+- Novo tema DECKRA, de vidro, agora o principal. Dark e Light continuam; há
+  um botão ao lado do sino para trocar.
+- Início do seu jeito: "Editar cartões" para mover, tirar, colocar e mudar o
+  tamanho dos cartões puxando a borda.
+- Equalizador completo direto no cartão do Início.
+- Cartão Mídia com a capa da música ou do vídeo.
+- Canais extras também aparecem no Início.
+
+Melhorias
+- VU meter novo nos Aplicativos, no Microfone e na Mídia.
+- No modo Slider o controle fica centralizado, com o VU no mesmo lugar do
+  modo Knob.
+- Janela sem a faixa no topo; listas transparentes; botões, mostrador e
+  efeitos de destaque mais lisos.
+- O atalho de teclado agora esconde o DECKRA perto do relógio.
+
+Correções
+- A janela não cresce mais alguns pixels ao maximizar e restaurar.
+
 2.0.1 beta - 01/12/2026
 
 - Arrastar o volume com o mouse ficou bem mais leve: o deslizante não é
