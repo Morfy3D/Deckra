@@ -1662,7 +1662,11 @@ class MainActivity : Activity() {
                         }
                         val codigo = json.optLong("versionCode", 0L)
                         val url = json.optString("url")
-                        val valido = url.startsWith("https://raw.githubusercontent.com/Morfy3D/Deckra/") &&
+                        val origemPermitida =
+                            url.startsWith("https://raw.githubusercontent.com/Morfy3D/Deckra/") ||
+                            url.startsWith("https://github.com/Morfy3D/Deckra/releases/download/deckra-mobile-preview/") ||
+                            url.startsWith("https://github.com/Morfy3D/Deckra/releases/download/deckra-mobile-latest/")
+                        val valido = origemPermitida &&
                             json.optString("sha256").matches(Regex("[0-9a-fA-F]{64}")) && json.optLong("tamanho", 0L) > 0
                         if (codigo > installedVersionCode() && valido) {
                             val primeiraVez = novaVersao == null
