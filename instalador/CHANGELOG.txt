@@ -3,6 +3,17 @@ Morfy3D - https://morfy3d.com.br/deckra
 ==========================================================================
 
 
+2.1.1 beta - 08/12/2026
+--------------------------------------------------------------------------
+Correções
+- O app não congela mais quando o controle emperra no USB: a conexão agora é feita em segundo plano.
+- Memória: trocar de tema ou mudar o tamanho da janela várias vezes fazia o app passar de 500 MB. Corrigido.
+
+Melhorias
+- Maximizar e restaurar ficaram bem mais rápidos.
+- Escondido perto do relógio, o DECKRA usa muito menos memória.
+- O app passa a procurar atualizações no endereço novo do DECKRA.
+
 2.1.0 beta - 08/12/2026
 --------------------------------------------------------------------------
 Novidades
