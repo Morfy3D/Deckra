@@ -24,6 +24,12 @@ android {
         }
     }
     buildTypes {
+        // Builds sem a chave privada de release são prévias isoladas.
+        // O sufixo evita conflito de assinatura/pacote com a instalação normal.
+        getByName("debug") {
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+        }
         getByName("release") {
             val hasSigning = !System.getenv("DECKRA_KEYSTORE_PATH").isNullOrBlank()
             if (hasSigning) signingConfig = signingConfigs.getByName("release")
