@@ -57,7 +57,10 @@ jobs:
           parts[2] += 1
           next_name = ".".join(map(str, parts))
           run_number = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
-          print(f"code={current_code + 1}")
+          # Start the stable update channel at 1000 so older 1.0.4 test builds
+          # with a reused/larger debug versionCode still see the migration release.
+          stable_code = max(current_code + 1, 1000)
+          print(f"code={stable_code}")
           print(f"name={next_name}")
           # The isolated .preview package has its own increasing build number.
           # This avoids reusing versionCode 38 while the stable manifest is intentionally unchanged.
