@@ -44,7 +44,15 @@ O manifesto informa versão, versionCode, URL do APK, tamanho, SHA-256 e notas. 
 - APK de prévia com assinatura debug e identificador de pacote separado: `com.velasmart.deckramobile.preview`. Ele é instalado como um segundo aplicativo, ao lado da versão normal, e não tenta substituí-la.
 - O atualizador interno só recebe builds **release assinadas com a chave estável** configurada nos secrets do repositório. Builds debug nunca são publicadas no manifesto de atualização.
 
-A primeira migração da versão antiga assinada com uma chave debug temporária para uma release assinada estável pode exigir desinstalar a versão antiga uma única vez. Isso apaga os dados locais e o pareamento salvos no aplicativo. Depois de configurada a chave estável, as atualizações seguintes preservam a assinatura e podem ser instaladas por cima.
+Para configurar a assinatura sem colocar a chave privada no repositório, use o script `scripts/configurar-atualizacao-mobile.ps1` na raiz do clone:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\configurar-atualizacao-mobile.ps1
+```
+
+O script procura o keystore local, verifica o SHA-256 do certificado contra o APK atualmente instalado (quando há um celular conectado por ADB) ou contra o APK publicado, configura os quatro secrets no GitHub e inicia o workflow de release. Requisitos: GitHub CLI autenticado (`gh auth login`), JDK 17 (`keytool`) e Android SDK Build-Tools (`apksigner`). Também aceita o caminho explícito de um keystore com `-KeystorePath` e o alias com `-KeyAlias`. A chave privada nunca é enviada ao repositório; somente aos secrets de Actions.
+
+**Não gere uma chave nova para tentar atualizar a instalação atual.** O Android só aceita atualização por cima quando o certificado é o mesmo. Se a chave debug temporária usada na instalação foi perdida, será necessária uma reinstalação única com a nova assinatura; depois disso, as atualizações pelo próprio app funcionam normalmente. O script interrompe a configuração quando o certificado não confere, em vez de publicar uma atualização que o Android recusaria.
 
 ## Build e distribuição
 
