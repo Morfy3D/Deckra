@@ -1,6 +1,13 @@
 name: Build DECKRA Mobile and Windows Bridge
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'deckra-mobile/**'
+      - 'deckra-bridge/**'
+      - '.github/workflows/deckra-mobile-apk.yml'
   push:
     paths:
       - 'deckra-mobile/**'
