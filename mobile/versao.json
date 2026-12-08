@@ -1,8 +1,8 @@
 {
-  "versao": "1.0.3",
-  "versionCode": 37,
+  "versao": "1.0.4",
+  "versionCode": 38,
   "url": "https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/DECKRA-Mobile.apk",
-  "sha256": "dc9c19d2f40261fb694bdc661b0d942aabe5b526b9fdab99de08f59939de12ab",
-  "tamanho": 3740232,
+  "sha256": "d78b994af366397d43ca23c8b990cd662558783914ca5bb21f96cf1879945e00",
+  "tamanho": 3740228,
   "notas": "Versão de testes: player nativo nas notificações e na tela de bloqueio, com controles de faixa e busca por minutagem. APK de depuração; pode exigir desinstalar a versão anterior antes de instalar."
 }
