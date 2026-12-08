@@ -1778,25 +1778,137 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Prioriza uma capa enviada pelo desktop (se disponível); usa o ícone do aplicativo como
-     * fallback, obtido pelo comando get_icone já existente no protocolo.
+     * Lê capa em Base64/data URI ou URL. O desktop pode enviar a arte como campo direto ou
+     * como objeto com url/uri/src/base64/data. Sem imagem no protocolo, usa o ícone do app.
      */
+    private fun valorDeImagem(valor: Any?): String? = when (valor) {
+        is String -> valor.trim().takeIf { it.isNotBlank() && it != "null" }
+        is JSONObject -> {
+            var resultado: String? = null
+            for (chave in listOf("url", "uri", "src", "href", "base64", "data")) {
+                resultado = valorDeImagem(valor.opt(chave))
+                if (!resultado.isNullOrBlank()) break
+            }
+            resultado
+        }
+        else -> null
+    }
+
+    private fun fonteDaCapa(midia: JSONObject): Pair<String, Boolean>? {
+        val base64Keys = listOf(
+            "capa_base64", "cover_base64", "artwork_base64", "album_art_base64",
+            "albumArtBase64", "thumbnail_base64", "thumb_base64", "imagem_base64", "image_base64"
+        )
+        for (chave in base64Keys) {
+            val valor = valorDeImagem(midia.opt(chave)) ?: continue
+            if (valor.startsWith("http://", true) || valor.startsWith("https://", true)) return valor to true
+            return valor to false
+        }
+
+        val urlKeys = listOf(
+            "capa_url", "cover_url", "artwork_url", "album_art_url", "albumArtUrl",
+            "thumbnail_url", "thumb_url", "imagem_url", "image_url"
+        )
+        for (chave in urlKeys) {
+            val valor = valorDeImagem(midia.opt(chave)) ?: continue
+            if (valor.startsWith("http://", true) || valor.startsWith("https://", true)) return valor to true
+        }
+
+        // Compatibilidade com nomes comuns de metadados de mídia.
+        val genericKeys = listOf(
+            "capa", "cover", "artwork", "album_art", "albumArt",
+            "thumbnail", "thumb", "imagem", "image"
+        )
+        for (chave in genericKeys) {
+            val valor = valorDeImagem(midia.opt(chave)) ?: continue
+            if (valor.startsWith("http://", true) || valor.startsWith("https://", true)) return valor to true
+            if (valor.startsWith("data:image/", true) || valor.length > 128) return valor to false
+        }
+        return null
+    }
+
+    private fun decodificarImagem(bytes: ByteArray): Bitmap? {
+        if (bytes.isEmpty() || bytes.size > 8 * 1024 * 1024) return null
+        val limites = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, limites)
+        if (limites.outWidth <= 0 || limites.outHeight <= 0) return null
+
+        var amostra = 1
+        while (limites.outWidth / amostra > 900 || limites.outHeight / amostra > 900) amostra *= 2
+        return BitmapFactory.decodeByteArray(
+            bytes, 0, bytes.size,
+            BitmapFactory.Options().apply { inSampleSize = amostra }
+        )
+    }
+
+    private fun decodificarBase64Imagem(valor: String): Bitmap? = runCatching {
+        val conteudo = valor.substringAfter("base64,", valor).replace(" ", "")
+        if (conteudo.length > 12_000_000) return@runCatching null
+        decodificarImagem(Base64.decode(conteudo, Base64.DEFAULT))
+    }.getOrNull()
+
+    private fun carregarCapaRemota(url: String) {
+        if (artworkCacheKey == url && artworkCache != null) return
+        if (artworkRequestKey == url && artworkRequest != null) return
+        if (artworkRequestKey == url && System.currentTimeMillis() - artworkLastAttemptAt < 10_000L) return
+
+        artworkRequest?.cancel()
+        artworkRequestKey = url
+        artworkCacheKey = url
+        artworkCache = null
+        artworkLastAttemptAt = System.currentTimeMillis()
+
+        val requisicao = runCatching { Request.Builder().url(url).get().build() }.getOrNull() ?: return
+        val chamada = client.newCall(requisicao)
+        artworkRequest = chamada
+        chamada.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: java.io.IOException) {
+                handler.post { if (artworkRequest === call) artworkRequest = null }
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                val imagem = response.use {
+                    if (!it.isSuccessful) return@use null
+                    val corpo = it.body ?: return@use null
+                    if (corpo.contentLength() > 8L * 1024L * 1024L) return@use null
+                    val bytes = corpo.bytes()
+                    if (bytes.size > 8 * 1024 * 1024) null else decodificarImagem(bytes)
+                }
+                handler.post {
+                    if (artworkRequest === call && artworkRequestKey == url) {
+                        artworkRequest = null
+                        if (imagem != null) {
+                            artworkCacheKey = url
+                            artworkCache = imagem
+                            deckra?.let { estado ->
+                                atualizarMidiaNativa(estado)
+                                atualizadores.toList().forEach { atualizar -> atualizar(estado) }
+                            }
+                        }
+                    }
+                }
+            }
+        })
+    }
+
     private fun artworkDaMidia(midia: JSONObject?): Bitmap? {
         if (midia == null) return null
         val alvo = midia.optString("alvo")
-        val codificado = listOf("capa_base64", "artwork_base64", "album_art_base64")
-            .map { midia.optString(it) }
-            .firstOrNull { it.isNotBlank() && it != "null" }
+        val fonte = fonteDaCapa(midia) ?: return icones[alvo]
+        val (valor, ehUrl) = fonte
 
-        if (codificado.isNullOrBlank()) return icones[alvo]
+        if (ehUrl) {
+            carregarCapaRemota(valor)
+            return if (artworkCacheKey == valor && artworkCache != null) artworkCache else icones[alvo]
+        }
 
-        val chave = codificado.hashCode().toString()
+        val chave = "base64:" + valor.hashCode() + ":" + valor.length
         if (chave != artworkCacheKey) {
+            artworkRequest?.cancel()
+            artworkRequest = null
+            artworkRequestKey = ""
             artworkCacheKey = chave
-            artworkCache = runCatching {
-                val dados = Base64.decode(codificado.substringAfter("base64,", codificado), Base64.DEFAULT)
-                BitmapFactory.decodeByteArray(dados, 0, dados.size)
-            }.getOrNull()
+            artworkCache = decodificarBase64Imagem(valor)
         }
         return artworkCache ?: icones[alvo]
     }
