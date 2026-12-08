@@ -5,16 +5,22 @@ on:
     branches:
       - main
     paths:
-      - 'deckra-mobile/**'
+      - 'deckra-mobile/app/src/**'
+      - 'deckra-mobile/app/*.gradle*'
+      - 'deckra-mobile/*.gradle*'
+      - 'deckra-mobile/gradle/**'
       - 'deckra-bridge/**'
       - '.github/workflows/deckra-mobile-apk.yml'
   push:
-    paths:
-      - 'deckra-mobile/**'
-      - 'deckra-bridge/**'
-      - '.github/workflows/deckra-mobile-apk.yml'
     branches:
       - main
+    paths:
+      - 'deckra-mobile/app/src/**'
+      - 'deckra-mobile/app/*.gradle*'
+      - 'deckra-mobile/*.gradle*'
+      - 'deckra-mobile/gradle/**'
+      - 'deckra-bridge/**'
+      - '.github/workflows/deckra-mobile-apk.yml'
 concurrency:
   group: deckra-mobile-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -86,7 +92,7 @@ jobs:
         run: |
           gradle -p deckra-mobile -PdeckraVersionCode=${{ steps.app-version.outputs.code }} -PdeckraVersionName=${{ steps.app-version.outputs.name }} assembleRelease
           cp deckra-mobile/app/build/outputs/apk/release/app-release.apk deckra-mobile.apk
-      - name: Build debug APK for testing only
+      - name: Build isolated debug APK for testing only
         if: steps.signing.outputs.enabled != 'true'
         run: |
           gradle -p deckra-mobile -PdeckraVersionCode=${{ steps.app-version.outputs.code }} -PdeckraVersionName=${{ steps.app-version.outputs.name }} assembleDebug
@@ -161,8 +167,9 @@ jobs:
           tag_name: deckra-mobile-preview
           name: DECKRA Mobile • versão de testes ${{ github.run_number }}
           body: |
-            Versão de testes, não indicada para atualizar instalações existentes.
-            O APK usa assinatura de depuração e pode não atualizar versões assinadas com outra chave.
+            Versão de testes isolada. O APK usa o applicationId com sufixo .preview e instala como um app separado.
+            Não substitui nem atualiza o DECKRA Mobile normal. O canal de atualização dentro do app só recebe builds
+            assinadas com a chave estável configurada nos secrets do repositório.
             O ZIP Windows inclui painel gráfico, serviço Bridge e script de configuração de Firewall.
           prerelease: true
           make_latest: false
@@ -174,8 +181,7 @@ jobs:
     needs:
       - build-android
       - publish-release
-      - publish-preview
-    if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (needs.publish-release.result == 'success' || needs.publish-preview.result == 'success') }}
+    if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.build-android.outputs.signed == 'true' && needs.publish-release.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -197,13 +203,8 @@ jobs:
           test -s "$APK"
           SHA256="$(sha256sum "$APK" | awk '{print $1}')"
           SIZE="$(stat -c%s "$APK")"
-          if [ "$DECKRA_SIGNED" = "true" ]; then
-            URL="https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/DECKRA-Mobile.apk"
-            NOTES="Player nativo nas notificações e na tela de bloqueio: anterior, Play/Pause, próxima faixa e busca por minutagem. APK assinado com a chave estável."
-          else
-            URL="https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/DECKRA-Mobile.apk"
-            NOTES="Versão de testes: player nativo nas notificações e na tela de bloqueio, com controles de faixa e busca por minutagem. APK de depuração; pode exigir desinstalar a versão anterior antes de instalar."
-          fi
+          URL="https://raw.githubusercontent.com/Morfy3D/Deckra/main/mobile/DECKRA-Mobile.apk"
+          NOTES="Player nativo nas notificações e na tela de bloqueio: anterior, Play/Pause, próxima faixa e busca por minutagem. APK assinado com a chave estável do DECKRA."
           cp "$APK" mobile/DECKRA-Mobile.apk
           python3 - "$DECKRA_VERSION_NAME" "$DECKRA_VERSION_CODE" "$URL" "$SHA256" "$SIZE" "$NOTES" <<'PY'
           import json
