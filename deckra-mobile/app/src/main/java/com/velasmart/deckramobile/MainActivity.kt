@@ -1834,7 +1834,7 @@ class MainActivity : Activity() {
         if (limites.outWidth <= 0 || limites.outHeight <= 0) return null
 
         var amostra = 1
-        while (limites.outWidth / amostra > 900 || limites.outHeight / amostra > 900) amostra *= 2
+        while (limites.outWidth / amostra > 512 || limites.outHeight / amostra > 512) amostra *= 2
         return BitmapFactory.decodeByteArray(
             bytes, 0, bytes.size,
             BitmapFactory.Options().apply { inSampleSize = amostra }
@@ -1894,7 +1894,15 @@ class MainActivity : Activity() {
     private fun artworkDaMidia(midia: JSONObject?): Bitmap? {
         if (midia == null) return null
         val alvo = midia.optString("alvo")
-        val fonte = fonteDaCapa(midia) ?: return icones[alvo]
+        val fonte = fonteDaCapa(midia)
+        if (fonte == null) {
+            artworkRequest?.cancel()
+            artworkRequest = null
+            artworkRequestKey = ""
+            artworkCacheKey = ""
+            artworkCache = null
+            return icones[alvo]
+        }
         val (valor, ehUrl) = fonte
 
         if (ehUrl) {
@@ -2094,6 +2102,8 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(poll)
+        artworkRequest?.cancel()
+        artworkRequest = null
         pararMidiaNativa()
         if (mediaReceiverRegistered) {
             runCatching { unregisterReceiver(mediaCommandReceiver) }
