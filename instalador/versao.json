@@ -1,7 +1,7 @@
 {
-  "versao": "2.1.4",
+  "versao": "2.1.5",
   "url": "https://raw.githubusercontent.com/Morfy3D/Deckra/main/instalador/DECKRA-Setup.exe",
-  "sha256": "3638a88222cc7c2327f06d2fd31d08652c0a6bc46c2d023abc09c81556d3cecd",
-  "tamanho": 30443417,
-  "notas": "DECKRA 2.1.4: configurações refeitas, com a aba Lyrics; widget muito mais personalizável, maior (até 400%) e preso à tela; letras em coreano e japonês corrigidas; próximo/anterior episódio em streaming (em teste)."
+  "sha256": "4a3634d8ddcbf19f199143dd0522e7ed8cae1be0ff17ff0ae67b44c6050b40a1",
+  "tamanho": 30453406,
+  "notas": "DECKRA 2.1.5: widget bem mais leve (menos travadas em PCs fracos), símbolo para voltar cada opção ao original, foto sem zoom com o visualizador em Nenhum e correção de botões que paravam de responder nas Configurações."
 }

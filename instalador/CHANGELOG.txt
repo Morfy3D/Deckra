@@ -3,6 +3,18 @@ Morfy3D - https://morfy3d.com.br/deckra
 ==========================================================================
 
 
+2.1.5 beta - 15/12/2026
+--------------------------------------------------------------------------
+Novidades
+- Nas Configurações, um símbolo ao lado de cada opção que foi mudada volta ela ao original.
+
+Melhorias
+- Widget bem mais leve: redesenha só o que muda. Menos travadas em PCs mais fracos ou com escala do Windows alta.
+- Com o visualizador em "Nenhum", a foto não dá mais zoom: fica do mesmo tamanho de quando ele está ligado.
+
+Correções
+- Trocar o tema ou o estilo do volume nas Configurações podia deixar botões sem responder.
+
 2.1.4 beta - 15/12/2026
 --------------------------------------------------------------------------
 Novidades
