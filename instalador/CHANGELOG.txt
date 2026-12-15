@@ -3,6 +3,21 @@ Morfy3D - https://morfy3d.com.br/deckra
 ==========================================================================
 
 
+2.1.3 beta - 15/12/2026
+--------------------------------------------------------------------------
+Novidades
+- Widget na área de trabalho: capa com VU (e letra, se quiser) direto sobre o papel de parede, atrás das janelas. Liga pelo Modo View.
+- Letra com várias fontes, tamanho e maiúsculas.
+
+Melhorias
+- O Modo View não usa mais o navegador Edge e gasta bem menos memória.
+- VU mais fluido, sem serrilhado, saindo de trás da capa; some quando a música pausa; ondas do grave vão mais longe.
+- Menu de configurações novo, com abas; botões respondem ao mouse e ao clique.
+- O botão Modo View também fecha a janela.
+
+Correções
+- Modo View maximizado não cobre mais a barra de tarefas.
+
 2.1.2 beta - 15/12/2026
 --------------------------------------------------------------------------
 Novidades
