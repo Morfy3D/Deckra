@@ -1,7 +1,7 @@
 {
-  "versao": "2.1.1",
+  "versao": "2.1.2",
   "url": "https://raw.githubusercontent.com/Morfy3D/Deckra/main/instalador/DECKRA-Setup.exe",
-  "sha256": "de576258b9776a3d370c7c2d85d095c78bb0b7401aa0564dfcea1098448060a1",
-  "tamanho": 32735489,
-  "notas": "DECKRA 2.1.1: o app não congela mais quando o controle emperra no USB, parou o acúmulo de memória ao trocar de tema ou redimensionar, maximizar e restaurar ficaram bem mais rápidos e, escondido perto do relógio, ele usa muito menos memória."
+  "sha256": "641b3aedc47688a8bb7ab4985008cf32f22e96304d17386782ba8e893f29db27",
+  "tamanho": 30369799,
+  "notas": "DECKRA 2.1.2: chegou o Modo View, uma segunda janela com a capa da música, VU em volta, letra sincronizada e controles; o cartão Mídia mostra a capa; e há novidades para o microfone (ouvir a própria voz) e para o botão Print do celular."
 }
