@@ -1,7 +1,7 @@
 {
-  "versao": "2.1.5",
+  "versao": "2.1.6",
   "url": "https://raw.githubusercontent.com/Morfy3D/Deckra/main/instalador/DECKRA-Setup.exe",
-  "sha256": "4a3634d8ddcbf19f199143dd0522e7ed8cae1be0ff17ff0ae67b44c6050b40a1",
-  "tamanho": 30453406,
-  "notas": "DECKRA 2.1.5: widget bem mais leve (menos travadas em PCs fracos), símbolo para voltar cada opção ao original, foto sem zoom com o visualizador em Nenhum e correção de botões que paravam de responder nas Configurações."
+  "sha256": "ae5478f2a79b5c515b6585b6fac2ba9d2a927742e7f0cad6301f6d953a06517a",
+  "tamanho": 30454356,
+  "notas": "DECKRA 2.1.6: widget pode ficar por cima de tudo (opção nova) com atalho para abrir/fechar, e fica mais firme na área de trabalho quando está atrás das janelas."
 }

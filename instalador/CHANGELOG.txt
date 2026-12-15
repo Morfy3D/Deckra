@@ -3,6 +3,15 @@ Morfy3D - https://morfy3d.com.br/deckra
 ==========================================================================
 
 
+2.1.6 beta - 15/12/2026
+--------------------------------------------------------------------------
+Novidades
+- Lyrics > Widget: opção "Ficar por cima de tudo", para o widget aparecer sobre qualquer janela.
+- Atalho para abrir/fechar o widget (padrão Ctrl + Alt + W, pode ser trocado). Só funciona com "Ficar por cima de tudo" ligado.
+
+Melhorias
+- Sem a opção ligada, o widget fica sempre na área de trabalho, atrás das janelas, e se reposiciona sozinho se o Explorer reiniciar.
+
 2.1.5 beta - 15/12/2026
 --------------------------------------------------------------------------
 Novidades
