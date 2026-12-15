@@ -3,6 +3,14 @@ Morfy3D - https://morfy3d.com.br/deckra
 ==========================================================================
 
 
+2.1.2 beta - 15/12/2026
+--------------------------------------------------------------------------
+Novidades
+- Modo View: botão no Início que abre uma segunda janela com capa, VU em volta, onda no grave, letra sincronizada (lrclib.net), barra de tempo e controles.
+- Cartão Mídia mostra a capa da música.
+- Opção de ouvir o próprio microfone ("Escutar este dispositivo" do Windows).
+- Botão Print do celular faz o print do Windows.
+
 2.1.1 beta - 08/12/2026
 --------------------------------------------------------------------------
 Correções
