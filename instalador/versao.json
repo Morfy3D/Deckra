@@ -1,7 +1,7 @@
 {
-  "versao": "3.0.1",
+  "versao": "3.0.2",
   "url": "https://raw.githubusercontent.com/Morfy3D/Deckra/main/instalador/DECKRA-Setup.exe",
-  "sha256": "4ca352604ac260c3818db383b8639038727841f3149a106f2461eb194c1f5faa",
-  "tamanho": 20180032,
-  "notas": "DECKRA 3.0.1: corrige o nome e a letra da música que sumiam no widget, a janela maximizada que voltava pequena depois de minimizar, e deixa os potenciômetros (DECKRA ONE, mouse e rodinha) respondendo na hora."
+  "sha256": "9ebd881032ea0ff9a013d18c919b6d09970691b3dce0458757ce01cf4de25aed",
+  "tamanho": 20179811,
+  "notas": "DECKRA 3.0.2: Configurações reorganizadas. Overlay agora fica em Aparência, os sons em Áudio e as opções de letra do widget em Lyrics > Letra."
 }

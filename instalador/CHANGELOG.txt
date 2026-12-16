@@ -3,6 +3,14 @@ Morfy3D - https://morfy3d.com.br/deckra
 ==========================================================================
 
 
+3.0.2 beta - 16/12/2026
+--------------------------------------------------------------------------
+Melhorias
+- A aba Overlay foi para dentro de Aparência.
+- "Som ao mutar" e "Volume pela roda do mouse" passaram para Áudio.
+- As opções de letra e nome da música do widget passaram para Lyrics > Letra.
+
+
 3.0.1 beta - 16/12/2026
 --------------------------------------------------------------------------
 Correções
