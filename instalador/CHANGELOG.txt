@@ -3,6 +3,16 @@ Morfy3D - https://morfy3d.com.br/deckra
 ==========================================================================
 
 
+3.0.1 beta - 16/12/2026
+--------------------------------------------------------------------------
+Correções
+- Widget: o nome e a letra da música podiam sumir, dependendo da capa, e com a música pausada.
+- A janela maximizada voltava pequena depois de minimizar.
+- Os potenciômetros do DECKRA ONE demoravam até 1 segundo para responder.
+- A rodinha do mouse no volume voltou a andar suave.
+- Arrastar um potenciômetro na tela só vale em cima dele.
+
+
 3.0.0 beta - 16/12/2026
 --------------------------------------------------------------------------
 Novidades

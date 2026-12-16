@@ -1,7 +1,7 @@
 {
-  "versao": "3.0.0",
+  "versao": "3.0.1",
   "url": "https://raw.githubusercontent.com/Morfy3D/Deckra/main/instalador/DECKRA-Setup.exe",
-  "sha256": "87b2c927cf449564f2bb3ea9eb6e3ff6ae5a2d8dde429952c43a8a9ec83b7deb",
-  "tamanho": 20178258,
-  "notas": "DECKRA 3.0.0: o programa inteiro agora é escrito em Rust, bem mais leve. Tem animações, barra de tempo que dá para arrastar, botão de mutar o microfone na barra de tarefas e Configurações reorganizadas."
+  "sha256": "4ca352604ac260c3818db383b8639038727841f3149a106f2461eb194c1f5faa",
+  "tamanho": 20180032,
+  "notas": "DECKRA 3.0.1: corrige o nome e a letra da música que sumiam no widget, a janela maximizada que voltava pequena depois de minimizar, e deixa os potenciômetros (DECKRA ONE, mouse e rodinha) respondendo na hora."
 }
