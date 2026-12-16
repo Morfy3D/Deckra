@@ -3,6 +3,14 @@ Morfy3D - https://morfy3d.com.br/deckra
 ==========================================================================
 
 
+3.0.3 beta - 16/12/2026
+--------------------------------------------------------------------------
+Correções
+- Widget: uma opção gravada em formato errado fazia todas as outras, inclusive a cor, serem ignoradas.
+Melhorias
+- O DECKRA e o widget anotam no registro quando ficam parados, para achar a causa de travamentos.
+
+
 3.0.2 beta - 16/12/2026
 --------------------------------------------------------------------------
 Melhorias

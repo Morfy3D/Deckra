@@ -1,7 +1,7 @@
 {
-  "versao": "3.0.2",
+  "versao": "3.0.3",
   "url": "https://raw.githubusercontent.com/Morfy3D/Deckra/main/instalador/DECKRA-Setup.exe",
-  "sha256": "9ebd881032ea0ff9a013d18c919b6d09970691b3dce0458757ce01cf4de25aed",
-  "tamanho": 20179811,
-  "notas": "DECKRA 3.0.2: Configurações reorganizadas. Overlay agora fica em Aparência, os sons em Áudio e as opções de letra do widget em Lyrics > Letra."
+  "sha256": "ff4ba7524150daffc41c3ff147fd22c3785710a87728118d169f1d4ced26c3ed",
+  "tamanho": 20184668,
+  "notas": "DECKRA 3.0.3: o widget não ignora mais as opções (como a cor) quando uma delas está gravada errada, e o app passa a registrar quando fica travado."
 }
