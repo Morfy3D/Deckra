@@ -3,6 +3,23 @@ Morfy3D - https://morfy3d.com.br/deckra
 ==========================================================================
 
 
+3.0.0 beta - 16/12/2026
+--------------------------------------------------------------------------
+Novidades
+- O DECKRA inteiro foi reescrito em Rust: ocupa menos memória e processador. Suas configurações são mantidas.
+- Animações leves em botões, chaves, abas, menu, listas e equalizador.
+- Botão de mutar o microfone na miniatura da barra de tarefas.
+
+Melhorias
+- A barra de tempo da música pode ser arrastada.
+- Configurações organizadas em seções; a aba Sistema agora fica dentro de Geral.
+- Ícones dos aplicativos com mais qualidade.
+- O volume e o mudo do microfone valem também para o microfone de comunicação do Windows.
+
+Correções
+- A sombra da letra no widget não pisca mais.
+
+
 2.1.7 beta - 15/12/2026
 --------------------------------------------------------------------------
 Novidades

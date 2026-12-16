@@ -1,7 +1,7 @@
 {
-  "versao": "2.1.7",
+  "versao": "3.0.0",
   "url": "https://raw.githubusercontent.com/Morfy3D/Deckra/main/instalador/DECKRA-Setup.exe",
-  "sha256": "bfb72a3623bf9416b13d7f340617e5153bb60bcbe36ff0b7def290830b472f88",
-  "tamanho": 30728029,
-  "notas": "DECKRA 2.1.7: o widget agora roda em um programa próprio em Rust (bem mais leve), e a miniatura do DECKRA na barra de tarefas ganhou os botões anterior, pausar/tocar e próxima."
+  "sha256": "87b2c927cf449564f2bb3ea9eb6e3ff6ae5a2d8dde429952c43a8a9ec83b7deb",
+  "tamanho": 20178258,
+  "notas": "DECKRA 3.0.0: o programa inteiro agora é escrito em Rust, bem mais leve. Tem animações, barra de tempo que dá para arrastar, botão de mutar o microfone na barra de tarefas e Configurações reorganizadas."
 }
