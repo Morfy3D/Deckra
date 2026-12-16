@@ -1,7 +1,7 @@
 {
-  "versao": "3.0.3",
+  "versao": "3.0.4",
   "url": "https://raw.githubusercontent.com/Morfy3D/Deckra/main/instalador/DECKRA-Setup.exe",
-  "sha256": "ff4ba7524150daffc41c3ff147fd22c3785710a87728118d169f1d4ced26c3ed",
-  "tamanho": 20184668,
-  "notas": "DECKRA 3.0.3: o widget não ignora mais as opções (como a cor) quando uma delas está gravada errada, e o app passa a registrar quando fica travado."
+  "sha256": "11078c1f78c6461177924952990f3562c2fdbe28012d443778e5f0931f90f4e1",
+  "tamanho": 20188543,
+  "notas": "DECKRA 3.0.4: o widget não passa mais por cima das janelas com \"por cima de tudo\" desligado, ligar e desligar o widget não trava a janela, e há proteção e registro para travamentos na tela do widget."
 }

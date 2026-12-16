@@ -3,6 +3,16 @@ Morfy3D - https://morfy3d.com.br/deckra
 ==========================================================================
 
 
+3.0.4 beta - 16/12/2026
+--------------------------------------------------------------------------
+Correções
+- Widget: não passa mais por cima das janelas quando "Ficar por cima de tudo" está desligado.
+- Ligar e desligar o widget não segura mais a janela do DECKRA.
+Melhorias
+- Se a janela travar na tela do widget, a amostra para de animar.
+- O registro passa a dizer qual tarefa deixou o DECKRA lento.
+
+
 3.0.3 beta - 16/12/2026
 --------------------------------------------------------------------------
 Correções
