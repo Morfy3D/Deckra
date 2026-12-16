@@ -3,6 +3,16 @@ Morfy3D - https://morfy3d.com.br/deckra
 ==========================================================================
 
 
+2.1.7 beta - 15/12/2026
+--------------------------------------------------------------------------
+Novidades
+- Botões de mídia na miniatura da barra de tarefas: ao passar o mouse sobre o DECKRA na barra, aparecem anterior, tocar/pausar e próxima.
+
+Melhorias
+- O widget agora é desenhado por um programa próprio, escrito em Rust (deckra-widget.exe). O visual é idêntico ao anterior e o consumo de CPU cai bastante, principalmente no tamanho normal.
+- Se esse programa faltar ou travar várias vezes, o DECKRA volta sozinho para o widget de antes.
+
+
 2.1.6 beta - 15/12/2026
 --------------------------------------------------------------------------
 Novidades
