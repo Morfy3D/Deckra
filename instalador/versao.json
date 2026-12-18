@@ -1,7 +1,7 @@
 {
-  "versao": "3.0.6",
+  "versao": "3.0.7",
   "url": "https://raw.githubusercontent.com/Morfy3D/Deckra/main/instalador/DECKRA-Setup.exe",
-  "sha256": "54ecffa6fb2db436cb669ef7a40a2dd6f736acc039fc3af82118824d3efca924",
-  "tamanho": 20192483,
-  "notas": "DECKRA 3.0.6: corrige o VU meter do widget que ficava parado e o widget que reiniciava sozinho (problema da 3.0.5). Mantém o VU só com o som da mídia, letra sincronizada e a correção de memória."
+  "sha256": "2063cd2dad1bed93960f7c2bd6b5c58be9358b351cf65a1785aa032393cd4a9d",
+  "tamanho": 20193698,
+  "notas": "DECKRA 3.0.7: letra com as palavras entrando de acordo com o tamanho de cada uma e atraso padrão da letra de 100 ms."
 }
