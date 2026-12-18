@@ -11,7 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-2.0.1-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 2.0.1">
-  <img src="https://img.shields.io/badge/Android-1.0.3%20Preview-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 1.0.3 Preview">
+  <img src="https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
   <img src="https://img.shields.io/badge/Licença-Proprietária-7157D9?style=for-the-badge" alt="Código proprietário">
 </p>
 
