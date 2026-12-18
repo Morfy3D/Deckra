@@ -4,8 +4,16 @@
 
 <h1 align="center">DECKRA</h1>
 
-<p align="center"><strong>Seu áudio, do seu jeito.</strong><br>
-Controle os volumes e acompanhe sua mídia em um só lugar.</p>
+<p align="center">
+  Controle de áudio por aplicativo para Windows, com suporte ao DECKRA Mobile no Android.<br>
+  Ajuste volumes, microfone, reprodução e equalização em um só lugar.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-2.0.1-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 2.0.1">
+  <img src="https://img.shields.io/badge/Android-1.0.3%20Preview-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 1.0.3 Preview">
+  <img src="https://img.shields.io/badge/Licença-Proprietária-7157D9?style=for-the-badge" alt="Código proprietário">
+</p>
 
 <p align="center">
   <a href="https://morfy3d.com.br/deckra.html"><strong>Conheça o DECKRA</strong></a> ·
@@ -15,7 +23,7 @@ Controle os volumes e acompanhe sua mídia em um só lugar.</p>
 
 ---
 
-## O que você pode fazer
+## Visão geral
 
 - **Controle por aplicativo** — ajuste os volumes de forma individual e silencie canais.
 - **Áudio e microfone** — controle o volume geral e o microfone.
