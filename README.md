@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Morfy3D/.github/main/assets/deckra.png" alt="DECKRA — controle de áudio por aplicativo" width="100%">
+  <img src="https://raw.githubusercontent.com/MorfyLabs/.github/main/assets/deckra-v3.png" alt="DECKRA — controle de áudio por aplicativo" width="100%">
 </p>
 
 <h1 align="center">DECKRA</h1>
