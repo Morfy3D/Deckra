@@ -3,6 +3,16 @@ Morfy3D - https://morfy3d.com.br/deckra
 ==========================================================================
 
 
+3.0.5 beta - 18/12/2026
+--------------------------------------------------------------------------
+Correções
+- Memória: o app não acumula mais mensagens quando o widget trava; o widget travado é reaberto sozinho.
+- VU meter do widget e do Modo View ouve só o som da mídia (não capta Discord, jogos etc.).
+Melhorias
+- Letra mais bem sincronizada, com o ajuste "Adiantar a letra" em Lyrics > Letra.
+- Troca de aba mais suave.
+
+
 3.0.4 beta - 16/12/2026
 --------------------------------------------------------------------------
 Correções
