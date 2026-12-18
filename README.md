@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/MorfyLabs/.github/main/assets/deckra-v3.png" alt="DECKRA — controle de áudio por aplicativo" width="100%">
+  <img src="./.github/assets/deckra-overview-v1.png" alt="DECKRA — controle de áudio por aplicativo. Microfone e equalizador, Controles de reprodução, Controle pelo celular Android." width="100%">
 </p>
 
 <h1 align="center">DECKRA</h1>
